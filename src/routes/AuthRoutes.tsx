@@ -71,6 +71,7 @@ import { LacrossePlaceholderPage } from "../components/Lacrosse/LacrossePlacehol
 import { SimF1Dashboard } from "../components/SimF1/SimF1Dashboard";
 import { SimF1DriversPage } from "../components/SimF1/SimF1DriversPage";
 import { SimF1CarDevPage } from "../components/SimF1/SimF1CarDevPage";
+import { SimF1CalendarPage } from "../components/SimF1/SimF1CalendarPage";
 import { SimF1WeekendPage } from "../components/SimF1/SimF1WeekendPage";
 import { SimF1MarketFinancesPage } from "../components/SimF1/SimF1MarketFinancesPage";
 import { CollegeLacrosseRosterPage } from "../components/Lacrosse/CollegeLacrosseRosterPage";
@@ -1217,6 +1218,15 @@ export const AuthRoutes = [
     element={
       <AuthGuard>
         <SimF1CarDevPage />
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="SimF1 Calendar"
+    path={routes.F1_CALENDAR}
+    element={
+      <AuthGuard>
+        <SimF1CalendarPage />
       </AuthGuard>
     }
   />,

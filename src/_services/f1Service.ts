@@ -261,7 +261,10 @@ export const f1Service = {
       lapCharts: RaceLapChart[];
     }>(`f1/weekend/${weekendId}/results`),
 
-  getDiscordStream: (weekendId: number, session: "Qualifying" | "GrandPrix") =>
+  getDiscordStream: (
+    weekendId: number,
+    session: "Qualifying" | "GrandPrix" | "PreseasonTest",
+  ) =>
     f1Fetch<DiscordStreamPayload>(
       `f1/weekend/${weekendId}/stream?session=${session}`,
     ),

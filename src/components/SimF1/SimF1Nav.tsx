@@ -7,6 +7,7 @@ const navItems = [
   { label: "Paddock Hub", to: routes.F1_HOME },
   { label: "Drivers", to: routes.F1_DRIVERS },
   { label: "Car & PU Dev", to: routes.F1_CAR_DEV },
+  { label: "Calendar", to: routes.F1_CALENDAR },
   { label: "Race Weekend", to: routes.F1_WEEKEND },
   { label: "Market & Finances", to: routes.F1_MARKET },
 ];

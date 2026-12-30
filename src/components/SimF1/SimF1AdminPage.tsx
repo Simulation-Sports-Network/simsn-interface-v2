@@ -61,6 +61,9 @@ export const SimF1AdminPage: React.FC<{ embedded?: boolean }> = ({
           Current State: <strong>{f1Timestamp?.Phase}</strong> • Week{" "}
           <strong>{f1Timestamp?.Week}</strong> • Weekend Phase:{" "}
           <strong>{f1Timestamp?.WeekendPhase || "N/A"}</strong>
+          {f1Timestamp?.IsPreseasonTesting && (
+            <> • <strong className="text-amber-300">Pre-Season Testing Active</strong></>
+          )}
         </p>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -69,7 +72,13 @@ export const SimF1AdminPage: React.FC<{ embedded?: boolean }> = ({
             onClick={handleAdvancePhase}
             className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500"
           >
-            Advance Phase
+            {f1Timestamp?.Phase === "preseason"
+              ? f1Timestamp.IsPreseasonTesting
+                ? f1Timestamp.WeekendPhase === "TestingComplete"
+                  ? "Start Season (Round 1)"
+                  : "Run Pre-Season Test"
+                : "Advance Pre-Season Week"
+              : "Advance Race Weekend Phase"}
           </button>
         </div>
 

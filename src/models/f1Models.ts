@@ -7,6 +7,7 @@ export interface F1Timestamp {
   Phase: "offseason" | "preseason" | "inseason" | "postseason";
   WeekendPhase:
     | "WeekendPreparation"
+    | "TestingComplete"
     | "PracticeFriday"
     | "QualifyingSaturday"
     | "RaceSunday"
@@ -288,6 +289,7 @@ export interface RaceWeekend {
   GrandPrix: string;
   CircuitName: string;
   Country: string;
+  IsPreseasonTest?: boolean;
   IsSprint: boolean;
   HasF2: boolean;
   HasF3: boolean;
@@ -308,8 +310,9 @@ export interface PracticeTrimSubmission {
   RaceWeekendID: number;
   F1TeamID: number;
   DriverID: number;
-  TrimCategory: "Qualifying" | "Race";
+  TrimCategory: "Qualifying" | "Race" | "Test";
   SlotNumber: number;
+  TyreCompound?: "Soft" | "Medium" | "Hard";
   FrontWingAngle: number;
   RearWingAngle: number;
   AeroBalance: number;
@@ -454,3 +457,12 @@ export interface F1BootstrapPayload {
   preseasonTests: PreseasonTestRecord[];
   news: NewsLog[];
 }
+
+export const formatLapTimeMs = (ms?: number | null): string => {
+  if (!ms || ms <= 0) return "-";
+  const totalMs = Math.round(ms);
+  const mins = Math.floor(totalMs / 60000);
+  const secs = Math.floor((totalMs % 60000) / 1000);
+  const millis = totalMs % 1000;
+  return `${mins}:${String(secs).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+};

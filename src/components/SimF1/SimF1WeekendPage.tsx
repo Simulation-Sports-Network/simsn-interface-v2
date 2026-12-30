@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { f1Service } from "../../_services/f1Service";
 import { useSimF1Store } from "../../context/SimF1Context";
 import {
@@ -8,6 +9,7 @@ import {
   RaceLapEvent,
   RaceResult,
   RaceStrategy,
+  formatLapTimeMs,
 } from "../../models/f1Models";
 import { SimF1PageShell } from "./SimF1Nav";
 
@@ -16,7 +18,43 @@ const makeDefaultTrims = (
   teamId: number,
   driverId: number,
   isSprint: boolean,
+  isPreseasonTest = false,
 ): PracticeTrimSubmission[] => {
+  if (isPreseasonTest) {
+    const compounds: Array<"Soft" | "Medium" | "Hard"> = [
+      "Hard",
+      "Medium",
+      "Medium",
+      "Soft",
+      "Hard",
+      "Medium",
+      "Soft",
+      "Medium",
+      "Soft",
+      "Soft",
+    ];
+    const out: PracticeTrimSubmission[] = [];
+    for (let s = 1; s <= 10; s++) {
+      out.push({
+        RaceWeekendID: weekendId,
+        F1TeamID: teamId,
+        DriverID: driverId,
+        TrimCategory: "Test",
+        SlotNumber: s,
+        TyreCompound: compounds[s - 1],
+        FrontWingAngle: 18 + ((s * 3) % 22),
+        RearWingAngle: 18 + (((11 - s) * 3) % 22),
+        AeroBalance: 0,
+        SuspensionStiff: 2 + (s % 8),
+        GearRatioBias: 2 + ((s + 2) % 8),
+        TyrePressure: 20 + (s % 5),
+        FuelSaveMode: s % 4,
+        EnginePushMode: 4 + (s % 7),
+      });
+    }
+    return out;
+  }
+
   const count = isSprint ? 2 : 3;
   const out: PracticeTrimSubmission[] = [];
   for (const cat of ["Qualifying", "Race"] as const) {
@@ -46,11 +84,13 @@ export const SimF1WeekendPage: React.FC = () => {
     calendar,
     activeTeam,
     drivers,
+    preseasonTests,
     f1Timestamp,
     isRaceEngineer,
     firebaseUid,
   } = useSimF1Store();
 
+  const [searchParams] = useSearchParams();
   const [selectedWeekendId, setSelectedWeekendId] = useState<number>(0);
   const [selectedDriverId, setSelectedDriverId] = useState<number>(0);
   const [trims, setTrims] = useState<PracticeTrimSubmission[]>([]);
@@ -75,9 +115,12 @@ export const SimF1WeekendPage: React.FC = () => {
   const [lapEvents, setLapEvents] = useState<RaceLapEvent[]>([]);
   const [lapCharts, setLapCharts] = useState<RaceLapChart[]>([]);
   const [stream, setStream] = useState<DiscordStreamPayload | null>(null);
-  const [sessionTab, setSessionTab] = useState<"Qualifying" | "GrandPrix">(
-    "GrandPrix",
-  );
+  const [sessionTab, setSessionTab] = useState<
+    "Qualifying" | "GrandPrix" | "PreseasonTest"
+  >("GrandPrix");
+  const [liveVisibleCount, setLiveVisibleCount] = useState<number>(0);
+  const [isLivePlaying, setIsLivePlaying] = useState<boolean>(false);
+  const [liveSpeedMs, setLiveSpeedMs] = useState<number>(350);
   const [msg, setMsg] = useState("");
 
   const teamDrivers = useMemo(
@@ -102,14 +145,78 @@ export const SimF1WeekendPage: React.FC = () => {
     };
   }, [selectedWeekend]);
 
+  const testEvents = useMemo(
+    () =>
+      lapEvents
+        .filter((e) => e.SessionType === "PreseasonTest")
+        .sort((a, b) => a.LapNumber - b.LapNumber || (a.ID || 0) - (b.ID || 0)),
+    [lapEvents],
+  );
+
   useEffect(() => {
+    const roundParam = searchParams.get("round");
+    if (roundParam !== null && calendar.length > 0) {
+      const targetRound = Number(roundParam);
+      const match = calendar.find((w) => w.RoundNumber === targetRound);
+      if (match && match.ID !== selectedWeekendId) {
+        setSelectedWeekendId(match.ID);
+        return;
+      }
+    }
     if (!selectedWeekendId && calendar.length > 0) {
       const currentRound =
-        calendar.find((w) => w.RoundNumber === f1Timestamp?.Week) ||
-        calendar[0];
+        f1Timestamp?.Phase === "preseason"
+          ? calendar.find((w) => w.IsPreseasonTest || w.RoundNumber === 0) ||
+            calendar[0]
+          : calendar.find(
+              (w) => !w.IsPreseasonTest && w.RoundNumber === f1Timestamp?.Week,
+            ) || calendar[0];
       setSelectedWeekendId(currentRound.ID);
     }
-  }, [calendar, f1Timestamp, selectedWeekendId]);
+  }, [calendar, f1Timestamp, selectedWeekendId, searchParams]);
+
+  useEffect(() => {
+    if (testEvents.length > 0) {
+      setLiveVisibleCount(testEvents.length);
+      setIsLivePlaying(false);
+    } else {
+      setLiveVisibleCount(0);
+      setIsLivePlaying(false);
+    }
+  }, [testEvents.length, selectedWeekendId]);
+
+  useEffect(() => {
+    if (!isLivePlaying || testEvents.length === 0) return;
+    if (liveVisibleCount >= testEvents.length) {
+      setIsLivePlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setLiveVisibleCount((c) => Math.min(testEvents.length, c + 1));
+    }, liveSpeedMs);
+    return () => window.clearTimeout(timer);
+  }, [isLivePlaying, liveVisibleCount, testEvents.length, liveSpeedMs]);
+
+  const visibleTestEvents = useMemo(
+    () => testEvents.slice(0, liveVisibleCount),
+    [testEvents, liveVisibleCount],
+  );
+
+  const liveClockLabel = useMemo(() => {
+    if (visibleTestEvents.length === 0) return "04:00:00";
+    const lastDesc = visibleTestEvents[visibleTestEvents.length - 1].Description || "";
+    const match = lastDesc.match(/^\[(\d{2}:\d{2}:\d{2})\]/);
+    return match ? match[1] : "00:00:00";
+  }, [visibleTestEvents]);
+
+  const liveFlagStatus = useMemo(() => {
+    if (visibleTestEvents.length === 0) return "READY";
+    const last = visibleTestEvents[visibleTestEvents.length - 1];
+    if (last.EventType === "SessionEnd") return "CHEQUERED FLAG";
+    if (last.EventType === "RedFlag") return "RED FLAG";
+    if (last.Description?.includes("🟡")) return "TRACK CLEARANCE";
+    return "GREEN FLAG";
+  }, [visibleTestEvents]);
 
   useEffect(() => {
     if (teamDrivers.length > 0 && !selectedDriverId) {
@@ -125,8 +232,14 @@ export const SimF1WeekendPage: React.FC = () => {
         activeTeam.ID,
         selectedDriverId,
         selectedWeekend.IsSprint,
+        Boolean(selectedWeekend.IsPreseasonTest),
       ),
     );
+    if (selectedWeekend.IsPreseasonTest) {
+      setSessionTab("PreseasonTest");
+    } else if (sessionTab === "PreseasonTest") {
+      setSessionTab("GrandPrix");
+    }
     setStrategy((prev) => ({
       ...prev,
       RaceWeekendID: selectedWeekend.ID,
@@ -176,7 +289,9 @@ export const SimF1WeekendPage: React.FC = () => {
     }
   };
 
-  const handleLoadStream = async (session: "Qualifying" | "GrandPrix") => {
+  const handleLoadStream = async (
+    session: "Qualifying" | "GrandPrix" | "PreseasonTest",
+  ) => {
     if (!selectedWeekend) return;
     setSessionTab(session);
     try {
@@ -219,8 +334,10 @@ export const SimF1WeekendPage: React.FC = () => {
           >
             {calendar.map((w) => (
               <option key={w.ID} value={w.ID}>
-                R{w.RoundNumber}: {w.GrandPrix}{" "}
-                {w.IsSprint ? "(Sprint)" : ""} — {w.Status}
+                {w.IsPreseasonTest
+                  ? `TEST: ${w.GrandPrix}`
+                  : `R${w.RoundNumber}: ${w.GrandPrix}${w.IsSprint ? " (Sprint)" : ""}`}{" "}
+                — {w.Status}
               </option>
             ))}
           </select>
@@ -241,9 +358,12 @@ export const SimF1WeekendPage: React.FC = () => {
 
         {selectedWeekend && (
           <div className="text-xs text-slate-300">
-            {selectedWeekend.CircuitName} • {selectedWeekend.Laps} laps •{" "}
-            {selectedWeekend.BaseWeather} • Tyre Est: Soft ~{tyreLife.Soft}L /
-            Med ~{tyreLife.Medium}L / Hard ~{tyreLife.Hard}L
+            {selectedWeekend.CircuitName} •{" "}
+            {selectedWeekend.IsPreseasonTest
+              ? "04:00:00 Timed Test (10 Settings)"
+              : `${selectedWeekend.Laps} laps`}{" "}
+            • {selectedWeekend.BaseWeather} • Tyre Est: Soft ~{tyreLife.Soft}L
+            / Med ~{tyreLife.Medium}L / Hard ~{tyreLife.Hard}L
           </div>
         )}
       </div>
@@ -253,7 +373,9 @@ export const SimF1WeekendPage: React.FC = () => {
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold">
-              Practice Trims ({selectedWeekend?.IsSprint ? "2Q / 2R" : "3Q / 3R"})
+              {selectedWeekend?.IsPreseasonTest
+                ? "Pre-Season Test Settings (10 Runs)"
+                : `Practice Trims (${selectedWeekend?.IsSprint ? "2Q / 2R" : "3Q / 3R"})`}
             </h2>
             <button
               type="button"
@@ -261,7 +383,9 @@ export const SimF1WeekendPage: React.FC = () => {
               onClick={handleSaveTrims}
               className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-40"
             >
-              Save Trims
+              {selectedWeekend?.IsPreseasonTest
+                ? "Save 10 Test Settings"
+                : "Save Trims"}
             </button>
           </div>
           <div className="space-y-3">
@@ -379,15 +503,50 @@ export const SimF1WeekendPage: React.FC = () => {
                       className="mt-1 w-full rounded bg-slate-900 p-1"
                     />
                   </label>
+                  {selectedWeekend?.IsPreseasonTest && (
+                    <label>
+                      Compound
+                      <select
+                        value={t.TyreCompound || "Medium"}
+                        onChange={(e) => {
+                          const copy = [...trims];
+                          copy[idx].TyreCompound = e.target.value as
+                            | "Soft"
+                            | "Medium"
+                            | "Hard";
+                          setTrims(copy);
+                        }}
+                        className="mt-1 w-full rounded bg-slate-900 p-1"
+                      >
+                        <option value="Soft">Soft</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Race Strategy & Evaluated Practice Feedback */}
+        {/* Race Strategy / Timed Test Briefing & Evaluated Practice Feedback */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+          {selectedWeekend?.IsPreseasonTest ? (
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+              <h2 className="mb-2 text-lg font-semibold">
+                Timed Pre-Season Test Format (04:00:00)
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-300">
+                Submit up to <strong>10 setup settings</strong> per driver
+                before the Commissioner runs the Pre-Season Test. Instead of a
+                lap-based race, the 4-hour session ticks down on the clock
+                producing benchmark lap times, red flags from reliability issues
+                or off-track crashes, and live track &amp; weather updates.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 Pit &amp; Tyre Strategy
@@ -552,6 +711,7 @@ export const SimF1WeekendPage: React.FC = () => {
               />
             </div>
           </div>
+          )}
 
           {/* Practice Feedback */}
           <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
@@ -577,7 +737,7 @@ export const SimF1WeekendPage: React.FC = () => {
                       </span>
                       <span>
                         {t.PracticeLapMs
-                          ? `${(t.PracticeLapMs / 1000).toFixed(3)}s`
+                          ? formatLapTimeMs(t.PracticeLapMs)
                           : "-"}{" "}
                         • {t.SetupConfidence ?? 0}% conf
                       </span>
@@ -596,38 +756,117 @@ export const SimF1WeekendPage: React.FC = () => {
         {/* Session Results & Discord Stream */}
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 lg:col-span-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleLoadStream("Qualifying")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                  sessionTab === "Qualifying"
-                    ? "bg-red-600 text-white"
-                    : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                Qualifying + Discord Stream
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLoadStream("GrandPrix")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                  sessionTab === "GrandPrix"
-                    ? "bg-red-600 text-white"
-                    : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                Grand Prix + Lap Stream
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedWeekend?.IsPreseasonTest ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={testEvents.length === 0}
+                    onClick={() => {
+                      if (liveVisibleCount >= testEvents.length) {
+                        setLiveVisibleCount(1);
+                      }
+                      setIsLivePlaying((p) => !p);
+                    }}
+                    className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-40"
+                  >
+                    {isLivePlaying
+                      ? "Pause Live Sim"
+                      : liveVisibleCount >= testEvents.length
+                        ? "Replay Live Countdown"
+                        : "Play Live Sim"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={testEvents.length === 0}
+                    onClick={() => {
+                      setIsLivePlaying(false);
+                      setLiveVisibleCount(testEvents.length);
+                    }}
+                    className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  >
+                    Show All
+                  </button>
+                  <select
+                    aria-label="Live Sim Speed"
+                    value={liveSpeedMs}
+                    onChange={(e) => setLiveSpeedMs(Number(e.target.value))}
+                    className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200"
+                  >
+                    <option value={750}>1x Speed</option>
+                    <option value={350}>2x Speed</option>
+                    <option value={120}>6x Speed</option>
+                  </select>
+                  <span
+                    className={`rounded-md px-2.5 py-1 font-mono text-xs font-bold ${
+                      liveFlagStatus === "RED FLAG"
+                        ? "bg-red-900/80 text-red-200"
+                        : liveFlagStatus === "CHEQUERED FLAG"
+                          ? "bg-emerald-900/80 text-emerald-200"
+                          : "bg-slate-800 text-sky-300"
+                    }`}
+                  >
+                    ⏱️ {liveClockLabel} • {liveFlagStatus}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadStream("Qualifying")}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      sessionTab === "Qualifying"
+                        ? "bg-red-600 text-white"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    Qualifying + Discord Stream
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadStream("GrandPrix")}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      sessionTab === "GrandPrix"
+                        ? "bg-red-600 text-white"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    Grand Prix + Lap Stream
+                  </button>
+                </>
+              )}
             </div>
             <span className="text-xs text-slate-400">
-              {lapCharts.length} lap snapshots • {lapEvents.length} race events
+              {selectedWeekend?.IsPreseasonTest
+                ? `${preseasonTests.length} drivers classified • ${visibleTestEvents.length}/${testEvents.length} timed events`
+                : `${lapCharts.length} lap snapshots • ${lapEvents.length} race events`}
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="max-h-80 overflow-y-auto rounded-lg bg-slate-800/50 p-3 text-xs">
-              {sessionResults.length === 0 ? (
+              {selectedWeekend?.IsPreseasonTest ? (
+                preseasonTests.length === 0 ? (
+                  <p className="text-slate-400">
+                    Pre-season test has not been run yet.
+                  </p>
+                ) : (
+                  preseasonTests.map((rec, idx) => (
+                    <div
+                      key={rec.ID}
+                      className="flex items-center justify-between border-b border-slate-800 py-1.5"
+                    >
+                      <span>
+                        P{idx + 1} {rec.DriverName} ({rec.TeamName})
+                      </span>
+                      <span className="text-slate-300">
+                        {formatLapTimeMs(rec.BestLapMs)} • {rec.LapsCompleted}{" "}
+                        laps • Reliability: {rec.ReliabilityScore.toFixed(0)}%
+                      </span>
+                    </div>
+                  ))
+                )
+              ) : sessionResults.length === 0 ? (
                 <p className="text-slate-400">No results recorded yet.</p>
               ) : (
                 sessionResults.map((r) => (
@@ -652,7 +891,33 @@ export const SimF1WeekendPage: React.FC = () => {
             </div>
 
             <div className="max-h-80 overflow-y-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-emerald-300">
-              {stream ? (
+              {selectedWeekend?.IsPreseasonTest ? (
+                visibleTestEvents.length > 0 ? (
+                  <div className="space-y-1">
+                    {visibleTestEvents.map((ev, i) => (
+                      <div
+                        key={ev.ID || i}
+                        className={
+                          ev.EventType === "RedFlag"
+                            ? "font-semibold text-red-400"
+                            : ev.EventType === "TrackNews"
+                              ? "text-amber-300"
+                              : ev.EventType === "SessionEnd"
+                                ? "font-bold text-white"
+                                : "text-emerald-300"
+                        }
+                      >
+                        {ev.Description}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-slate-500">
+                    Run Pre-Season Testing in League Admin, then press &ldquo;Play Live
+                    Sim&rdquo; to watch the 04:00:00 countdown session unfold.
+                  </p>
+                )
+              ) : stream ? (
                 <>
                   <div className="mb-2 font-bold text-white">{stream.title}</div>
                   {stream.lines.map((line, i) => (

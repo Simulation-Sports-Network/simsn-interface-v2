@@ -115,6 +115,7 @@ export const SimF1CarDevPage: React.FC = () => {
 
   const puTotal = puPeak + puDrive + puErs + puFuel + puRel;
   const puOverCap = puTotal > 300;
+  const isDynoOnly = focusArea === "Engine" || focusArea === "Gearbox";
   const dictatedCost = PART_COSTS[focusArea] || 2_000_000;
   const upgradesLockedWeek1 =
     f1Timestamp?.Phase === "preseason" && (f1Timestamp?.Week || 1) < 2;
@@ -200,8 +201,8 @@ export const SimF1CarDevPage: React.FC = () => {
           TargetCar: targetCar,
           FocusArea: focusArea,
           CapCost: dictatedCost,
-          WindTunnelHours: windTunnelHours,
-          CFDItems: cfdItems,
+          WindTunnelHours: isDynoOnly ? 0 : windTunnelHours,
+          CFDItems: isDynoOnly ? 0 : cfdItems,
           BalanceShift: balanceShift,
         },
         firebaseUid,
@@ -638,23 +639,35 @@ export const SimF1CarDevPage: React.FC = () => {
             </div>
             <label className="text-xs">
               Wind Tunnel Hours
-              <input
-                type="number"
-                min={0}
-                value={windTunnelHours}
-                onChange={(e) => setWindTunnelHours(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-800 p-2 text-sm"
-              />
+              {isDynoOnly ? (
+                <div className="mt-1 rounded border border-slate-700 bg-slate-800/60 p-2 text-xs text-slate-400">
+                  0h (Dyno / Rig Only)
+                </div>
+              ) : (
+                <input
+                  type="number"
+                  min={0}
+                  value={windTunnelHours}
+                  onChange={(e) => setWindTunnelHours(Number(e.target.value))}
+                  className="mt-1 w-full rounded border border-slate-700 bg-slate-800 p-2 text-sm"
+                />
+              )}
             </label>
             <label className="text-xs">
               CFD Items
-              <input
-                type="number"
-                min={0}
-                value={cfdItems}
-                onChange={(e) => setCfdItems(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-800 p-2 text-sm"
-              />
+              {isDynoOnly ? (
+                <div className="mt-1 rounded border border-slate-700 bg-slate-800/60 p-2 text-xs text-slate-400">
+                  0 (Dyno / Rig Only)
+                </div>
+              ) : (
+                <input
+                  type="number"
+                  min={0}
+                  value={cfdItems}
+                  onChange={(e) => setCfdItems(Number(e.target.value))}
+                  className="mt-1 w-full rounded border border-slate-700 bg-slate-800 p-2 text-sm"
+                />
+              )}
             </label>
             <div className="text-xs">
               <div>

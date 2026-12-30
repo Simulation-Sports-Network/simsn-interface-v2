@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { f1Service } from "../../_services/f1Service";
 import { useAuthStore } from "../../context/AuthContext";
 import { useSimF1Store } from "../../context/SimF1Context";
-import { TeamRole } from "../../models/f1Models";
+import { TeamRole, formatLapTimeMs } from "../../models/f1Models";
 import { SimF1PageShell } from "./SimF1Nav";
 
 export const SimF1Dashboard: React.FC = () => {
@@ -221,11 +221,11 @@ export const SimF1Dashboard: React.FC = () => {
                         P{idx + 1} {rec.DriverName}
                       </span>
                       <span className="text-sky-300">
-                        {(rec.BestLapMs / 1000).toFixed(3)}s
+                        {formatLapTimeMs(rec.BestLapMs)}
                       </span>
                     </div>
                     <div className="mt-1 text-slate-400">
-                      {rec.TeamName} • {rec.LapsCompleted} laps • Rel{" "}
+                      {rec.TeamName} • {rec.LapsCompleted} laps • Reliability:{" "}
                       {rec.ReliabilityScore.toFixed(0)}%
                     </div>
                   </div>

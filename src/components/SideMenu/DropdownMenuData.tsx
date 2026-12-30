@@ -729,6 +729,14 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "Calendar",
+        isRoute: true,
+        route: routes.F1_CALENDAR,
+        league: SimF1,
+        click: () => navigate(routes.F1_CALENDAR),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Race Weekend",
         isRoute: true,
         route: routes.F1_WEEKEND,
