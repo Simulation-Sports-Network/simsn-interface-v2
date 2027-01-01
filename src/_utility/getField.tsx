@@ -39,5 +39,5 @@ const footballFields = [
 
 export const fieldImage = () => {
   const idx = GenerateNumberFromRange(0, footballFields.length - 1);
-  return `https://calebrose.io/simfba-logo-cdn/pics/${footballFields[idx]}`;
+  return `https://simulation-sports-network.github.io/simfba-logo-cdn/pics/${footballFields[idx]}`;
 };
