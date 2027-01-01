@@ -399,6 +399,11 @@ export const ForumService = {
     requestDto: {
       Username: string;
       TeamID: number;
+      DiscordUsername?: string;
+      HowMuchTimeAnswer?: string;
+      HowDidYouHearAboutSimSN?: string;
+      CommunityReference?: string;
+      AboutYourself?: string;
     },
     teamName: string,
     uid: string,
@@ -409,6 +414,20 @@ export const ForumService = {
     const paragraphs: string[] = [
       `${requestDto.Username} has applied to coach the ${teamName}. Please review their application below.`,
     ];
+    if (requestDto.DiscordUsername)
+      paragraphs.push(`Discord: ${requestDto.DiscordUsername}`);
+    if (requestDto.HowMuchTimeAnswer)
+      paragraphs.push(`Time commitment: ${requestDto.HowMuchTimeAnswer}`);
+    if (requestDto.HowDidYouHearAboutSimSN)
+      paragraphs.push(
+        `How they found SimSN: ${requestDto.HowDidYouHearAboutSimSN}`,
+      );
+    if (requestDto.CommunityReference)
+      paragraphs.push(`Community reference: ${requestDto.CommunityReference}`);
+    if (requestDto.AboutYourself)
+      paragraphs.push(
+        `About ${requestDto.Username}: ${requestDto.AboutYourself}`,
+      );
 
     const body = buildJobApplicationRichBody(paragraphs);
     const dto: CreateThreadDTO = {
@@ -426,6 +445,56 @@ export const ForumService = {
       requestDto.Username,
       displayName,
     );
+  },
+
+  // Volleyball: one thread per request for a college program or a pro club.
+  CreateSimVolleyballJobApplicationThreadFromTeamRequest: async (
+    kind: "college" | "pro",
+    username: string,
+    teamName: string,
+    uid: string,
+    displayName: string,
+    answers?: {
+      howMuchTimeAnswer?: string;
+      howDidYouHearAboutSimSN?: string;
+      communityReference?: string;
+      aboutYourself?: string;
+      discordUsername?: string;
+    },
+    /** The coach sent with the application, as lines; none for a user who has one. */
+    coachLines: string[] = [],
+  ): Promise<{ threadId: string; postId: string }> => {
+    const title = `${kind === "college" ? "CVB" : "PVB"} Application:${username} for ${teamName}`;
+
+    // The volleyball API keeps the application too; the thread is where the
+    // community sees it.
+    const paragraphs: string[] = [
+      `${username} has applied to coach ${teamName}. Please review their application below.`,
+      ...coachLines,
+      ...(
+        [
+          ["Time available each week", answers?.howMuchTimeAnswer],
+          ["How they found SimSN", answers?.howDidYouHearAboutSimSN],
+          ["Community reference", answers?.communityReference],
+          ["About them", answers?.aboutYourself],
+          ["Discord", answers?.discordUsername],
+        ] as Array<[string, string | undefined]>
+      )
+        .filter(([, answer]) => answer?.trim())
+        .map(([label, answer]) => `${label}: ${answer!.trim()}`),
+    ];
+
+    const body = buildJobApplicationRichBody(paragraphs);
+    const dto: CreateThreadDTO = {
+      forumId: "welcome-job-applications",
+      forumPath: ["welcome", "job-applications"],
+      title,
+      body,
+      bodyText: paragraphs.join("\n\n"),
+      threadType: "standard",
+      referencedLeague: kind === "college" ? "simcvb" : "simpvb",
+    };
+    return ForumService.CreateThread(dto, uid, username, displayName);
   },
 
   CreateThread: async (
@@ -451,6 +520,9 @@ export const ForumService = {
       ...(logoUrl ? { logoUrl } : {}),
       ...(badge?.role ? { role: badge.role } : {}),
       ...(badge?.league ? { league: badge.league } : {}),
+      ...(badge?.forumAchievements?.length
+        ? { forumAchievements: badge.forumAchievements.slice(0, 3) }
+        : {}),
     };
 
     // 1. Create the first post
@@ -630,6 +702,9 @@ export const ForumService = {
       ...(logoUrl ? { logoUrl } : {}),
       ...(badge?.role ? { role: badge.role } : {}),
       ...(badge?.league ? { league: badge.league } : {}),
+      ...(badge?.forumAchievements?.length
+        ? { forumAchievements: badge.forumAchievements.slice(0, 3) }
+        : {}),
     };
 
     const postRef = await addDoc(postsCol(), {
@@ -1255,6 +1330,33 @@ export const ForumService = {
   // ─────────────────────────────────────────────
   // User Search (for @mention autocomplete)
   // ─────────────────────────────────────────────
+
+  FindUsersByUsername: async (
+    username: string,
+  ): Promise<{ uid: string; username: string }[]> => {
+    const usersCol = collection(firestore, "users");
+    const snapshots = await Promise.all([
+      getDocs(
+        query(
+          usersCol,
+          where("usernameLower", "==", username.toLowerCase()),
+          limit(2),
+        ),
+      ),
+      getDocs(query(usersCol, where("username", "==", username), limit(2))),
+    ]);
+    const users = new Map<string, { uid: string; username: string }>();
+    for (const snap of snapshots) {
+      logFirestoreRead("FindUsersByUsername", snap.docs.length);
+      for (const d of snap.docs) {
+        const name = d.data().username;
+        if (typeof name === "string") {
+          users.set(d.id, { uid: d.id, username: name });
+        }
+      }
+    }
+    return [...users.values()];
+  },
 
   SearchUsersByPrefix: async (
     prefix: string,

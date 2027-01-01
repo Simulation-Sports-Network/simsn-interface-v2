@@ -129,7 +129,8 @@ export const CBBSchedulePage = ({ league, ts }: SchedulePageProps) => {
     return allCBBGames
       .filter((game) => game.SeasonID === selectedSeasonID)
       .sort(
-        (a, b) => a.Week - b.Week || a.MatchOfWeek.localeCompare(b.MatchOfWeek),
+        (a, b) =>
+          a.WeekID - b.WeekID && a.MatchOfWeek.localeCompare(b.MatchOfWeek),
       );
   }, [allCBBGames, selectedSeasonID]);
 

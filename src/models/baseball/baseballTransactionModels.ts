@@ -16,12 +16,6 @@ export interface DemoteRequest {
     executed_by?: string;
 }
 
-export interface RedshirtRequest {
-    contract_id: number;
-    league_year_id: number;
-    executed_by?: string;
-}
-
 export interface IRPlaceRequest {
     contract_id: number;
     league_year_id: number;
@@ -43,7 +37,8 @@ export interface BuyoutRequest {
     org_id: number;
     buyout_amount: number;
     league_year_id: number;
-    game_week_id: number;
+    /** Omitted in the offseason, which has no game week. */
+    game_week_id?: number;
 }
 
 export interface ExtendRequest {
@@ -53,8 +48,20 @@ export interface ExtendRequest {
     salaries: number[];
     bonus: number;
     league_year_id: number;
-    game_week_id: number;
+    /** Optional — server uses the current week (none in the offseason). */
+    game_week_id?: number;
+    executed_by?: string;
 }
+
+/** 400 codes from POST transactions/extend (null code = offer rejected / bad input). */
+export type ExtendErrorCode =
+    | "not_holder"
+    | "not_mlb"
+    | "not_final_year"
+    | "not_fa_eligible"
+    | "already_extended"
+    | "not_in_force"
+    | "not_found";
 
 // ═══════════════════════════════════════════════
 // Response DTOs
@@ -91,15 +98,6 @@ export interface DemoteResponse {
     player_id: number;
     from_level: string;
     to_level: string;
-    player?: TransactionPlayerPatch;
-}
-
-export interface RedshirtResponse {
-    transaction_id: number;
-    contract_id: number;
-    player_id: number;
-    is_redshirt: boolean;
-    years: number;
     player?: TransactionPlayerPatch;
 }
 

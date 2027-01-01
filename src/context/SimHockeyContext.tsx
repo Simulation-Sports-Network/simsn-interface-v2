@@ -1042,9 +1042,13 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
     setPortalPlayers(res.PortalPlayers);
 
     if (chlid > 0) {
-      setAllCollegeGames(
-        Array.isArray(res.AllCollegeGames) ? res.AllCollegeGames : [],
-      );
+      const games = Array.isArray(res.AllCollegeGames)
+        ? res.AllCollegeGames
+        : [];
+      const sortedGames = games.sort((a, b) => {
+        return a.WeekID - b.WeekID || a.GameDay.localeCompare(b.GameDay);
+      });
+      setAllCollegeGames(sortedGames);
       setCollegeInjuryReport(res.CollegeInjuryReport);
       setCHLTeam(res.CollegeTeam);
       setCollegeNotifications(res.CollegeNotifications);
@@ -1200,7 +1204,12 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
       const res = await TeamService.RemoveUserFromPHLTeam(request);
       const phlTeamsList = [...phlTeams];
       const teamIDX = phlTeamsList.findIndex((x) => x.ID === request.TeamID);
-      if (request.Role === Owner) {
+      if (teamIDX < 0) {
+        console.warn(
+          "Resigned PHL team not found in the local team list",
+          request.TeamID,
+        );
+      } else if (request.Role === Owner) {
         phlTeamsList[teamIDX].Owner = "";
       } else if (request.Role === Coach) {
         phlTeamsList[teamIDX].Coach = "";
@@ -1408,14 +1417,16 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
   };
 
   const saveCHLGameplan = async (dto: any) => {
-    setCHLLineups(dto.CHLLineups);
-    setCHLShootoutLineup(dto.CHLShootoutLineup);
+    await GameplanService.SaveCHLGameplan(dto);
+    if (dto.CHLTeamID === chlTeam?.ID) {
+      setCHLLineups(dto.CHLLineups);
+      setCHLShootoutLineup(dto.CHLShootoutLineup);
+    }
     setChlLineupsMap((prev) => ({ ...prev, [dto.CHLTeamID]: dto.CHLLineups }));
     setChlShootoutLineupsMap((prev) => ({
       ...prev,
       [dto.CHLTeamID]: dto.CHLShootoutLineup,
     }));
-    const res = await GameplanService.SaveCHLGameplan(dto);
     enqueueSnackbar("Lineups saved!", {
       variant: "success",
       autoHideDuration: 3000,
@@ -1423,14 +1434,16 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
   };
 
   const savePHLGameplan = async (dto: any) => {
-    setPHLLineups(dto.PHLLineups);
-    setPHLShootoutLineup(dto.PHLShootoutLineup);
+    await GameplanService.SavePHLGameplan(dto);
+    if (dto.PHLTeamID === phlTeam?.ID) {
+      setPHLLineups(dto.PHLLineups);
+      setPHLShootoutLineup(dto.PHLShootoutLineup);
+    }
     setPhlLineupsMap((prev) => ({ ...prev, [dto.PHLTeamID]: dto.PHLLineups }));
     setPhlShootoutLineupsMap((prev) => ({
       ...prev,
       [dto.PHLTeamID]: dto.PHLShootoutLineup,
     }));
-    const res = await GameplanService.SavePHLGameplan(dto);
     enqueueSnackbar("Lineups saved!", {
       variant: "success",
       autoHideDuration: 3000,
@@ -2251,10 +2264,12 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
         setPhlDraftPickMap(res.DraftPicks);
 
         if (res.DraftablePlayers) {
-          const playersWithGrades = res.DraftablePlayers.map((p: DraftablePlayer) => ({
-            ...p,
-            OverallGrade: getOverallGrade(p, SimPHL),
-          }));
+          const playersWithGrades = res.DraftablePlayers.map(
+            (p: DraftablePlayer) => ({
+              ...p,
+              OverallGrade: getOverallGrade(p, SimPHL),
+            }),
+          );
           const sorted = playersWithGrades.sort((a: any, b: any) => {
             const valA = getGradeValue(a.OverallGrade);
             const valB = getGradeValue(b.OverallGrade);
@@ -2558,20 +2573,67 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
       const filename = `${seasonStr}_Official_Draft_List.csv`;
 
       const headers = [
-        "College", "ID", "First Name", "Last Name", "Position",
-        "Archetype", "Height", "Weight",
-        "City", "Region", "Country", "Stars", "Age",
-        "Overall", "Agility", "Faceoffs", "LongShotAccuracy", "LongShotPower", "CloseShotAccuracy",
-        "CloseShotPower", "Passing", "PuckHandling", "Strength", "BodyChecking", "StickChecking",
-        "ShotBlocking", "Goalkeeping", "GoalieVision", "Stamina", "Injury Rating",
-        "Goals", "Assists", "Points", "+/-",
-        "Penalty Minutes", "Even Strength Goals", "Even Strength Points", "Power Play Goals",
-        "Power Play Points", "Shorthanded Goals", "Shorthanded Points", "Overtime Goals",
-        "Game Winning Goals", "Shots", "Shooting Percentage", "Time One Ice",
-        "Faceoff Win Percentage", "Faceoffs Won", "Faceoffs", "Goalie Wins",
-        "Goalie Losses", "Goalie Ties", "OT Losses", "Shots Against",
-        "Saves", "Goals Against", "Save Percentage", "Shutouts",
-        "Shots Blocked", "Body Checks", "Stick Checks",
+        "College",
+        "ID",
+        "First Name",
+        "Last Name",
+        "Position",
+        "Archetype",
+        "Height",
+        "Weight",
+        "City",
+        "Region",
+        "Country",
+        "Stars",
+        "Age",
+        "Overall",
+        "Agility",
+        "Faceoffs",
+        "LongShotAccuracy",
+        "LongShotPower",
+        "CloseShotAccuracy",
+        "CloseShotPower",
+        "Passing",
+        "PuckHandling",
+        "Strength",
+        "BodyChecking",
+        "StickChecking",
+        "ShotBlocking",
+        "Goalkeeping",
+        "GoalieVision",
+        "Stamina",
+        "Injury Rating",
+        "Goals",
+        "Assists",
+        "Points",
+        "+/-",
+        "Penalty Minutes",
+        "Even Strength Goals",
+        "Even Strength Points",
+        "Power Play Goals",
+        "Power Play Points",
+        "Shorthanded Goals",
+        "Shorthanded Points",
+        "Overtime Goals",
+        "Game Winning Goals",
+        "Shots",
+        "Shooting Percentage",
+        "Time One Ice",
+        "Faceoff Win Percentage",
+        "Faceoffs Won",
+        "Faceoffs",
+        "Goalie Wins",
+        "Goalie Losses",
+        "Goalie Ties",
+        "OT Losses",
+        "Shots Against",
+        "Saves",
+        "Goals Against",
+        "Save Percentage",
+        "Shutouts",
+        "Shots Blocked",
+        "Body Checks",
+        "Stick Checks",
       ];
 
       // Sort matching Draft Board & Scouting Board order: Display Grade desc, Overall desc, Age desc
@@ -2601,7 +2663,10 @@ export const SimHCKProvider: React.FC<SimHCKProviderProps> = ({ children }) => {
         const faceoffs = getHockeyAttributeGrade(p, "Faceoffs");
         const longShotAccuracy = getHockeyAttributeGrade(p, "LongShotAccuracy");
         const longShotPower = getHockeyAttributeGrade(p, "LongShotPower");
-        const closeShotAccuracy = getHockeyAttributeGrade(p, "CloseShotAccuracy");
+        const closeShotAccuracy = getHockeyAttributeGrade(
+          p,
+          "CloseShotAccuracy",
+        );
         const closeShotPower = getHockeyAttributeGrade(p, "CloseShotPower");
         const passing = getHockeyAttributeGrade(p, "Passing");
         const puckHandling = getHockeyAttributeGrade(p, "PuckHandling");

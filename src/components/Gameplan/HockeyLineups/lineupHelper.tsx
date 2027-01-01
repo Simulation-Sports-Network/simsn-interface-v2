@@ -147,12 +147,13 @@ export const getLineup = (index: number): Lineup => {
 
 export const getLineupDropdownOptions = (
   roster: CollegePlayer[] | ProfessionalPlayer[],
+  league: League,
 ) => {
   const centerOptions = roster
     .filter((x) => x.Position === "C" || x.Position === "F")
     .map((x) => {
       return {
-        label: `${x.Position} ${x.FirstName} ${x.LastName}`,
+        label: `${x.Position} ${x.FirstName} ${x.LastName} | ${league === SimCHL ? getHockeyLetterGrade(x.Overall, x.Year) : x.Overall}`,
         value: x.ID.toString(),
       };
     });
@@ -160,7 +161,7 @@ export const getLineupDropdownOptions = (
     .filter((x) => x.Position === "F" || x.Position === "C")
     .map((x) => {
       return {
-        label: `${x.Position} ${x.FirstName} ${x.LastName}`,
+        label: `${x.Position} ${x.FirstName} ${x.LastName} | ${league === SimCHL ? getHockeyLetterGrade(x.Overall, x.Year) : x.Overall}`,
         value: x.ID.toString(),
       };
     });
@@ -168,7 +169,7 @@ export const getLineupDropdownOptions = (
     .filter((x) => x.Position === "D")
     .map((x) => {
       return {
-        label: `${x.Position} ${x.FirstName} ${x.LastName}`,
+        label: `${x.Position} ${x.FirstName} ${x.LastName} | ${league === SimCHL ? getHockeyLetterGrade(x.Overall, x.Year) : x.Overall}`,
         value: x.ID.toString(),
       };
     });
@@ -176,14 +177,14 @@ export const getLineupDropdownOptions = (
     .filter((x) => x.Position === "G")
     .map((x) => {
       return {
-        label: `${x.Position} ${x.FirstName} ${x.LastName}`,
+        label: `${x.Position} ${x.FirstName} ${x.LastName} | ${league === SimCHL ? getHockeyLetterGrade(x.Overall, x.Year) : x.Overall}`,
         value: x.ID.toString(),
       };
     });
 
   const shootoutOptions = roster.map((x) => {
     return {
-      label: `${x.Position} ${x.FirstName} ${x.LastName}`,
+      label: `${x.Position} ${x.FirstName} ${x.LastName} | ${league === SimCHL ? getHockeyLetterGrade(x.Overall, x.Year) : x.Overall}`,
       value: x.ID.toString(),
     };
   });
@@ -303,7 +304,6 @@ export const getFullAttributeDisplay = (
     attributes.push(
       ["Goalkeeping", player.Goalkeeping],
       ["Goalie Vision", player.GoalieVision],
-      ["Rebound Control", player.GoalieReboundControl],
       ["Goalie Stamina", player.GoalieStamina],
     );
   }
@@ -327,9 +327,7 @@ export const getFullAttributeLabels = (isGoalie: boolean): string[] => [
   "Strength",
   "Discipline",
   "Aggression",
-  ...(isGoalie
-    ? ["Goalkeeping", "Goalie Vision", "Rebound Control", "Goalie Stamina"]
-    : []),
+  ...(isGoalie ? ["Goalkeeping", "Goalie Vision", "Goalie Stamina"] : []),
 ];
 
 // Read-only goalie attribute readouts shown in place of editable zone inputs.
@@ -385,7 +383,7 @@ export const getHCKAIGameplanOptionsOptions = () => {
   const offensiveSystemOptions = [
     { label: "1-2-2 Forecheck", value: "1" },
     { label: "2-1-2 Forecheck", value: "2" },
-    { label: "1-3-1 Forecheck", value: "3" },
+    { label: "1-1-3 Forecheck", value: "3" },
     { label: "Cycle Game", value: "4" },
     { label: "Quick Transition", value: "5" },
     { label: "Umbrella", value: "6" },
@@ -404,6 +402,25 @@ export const getHCKAIGameplanOptionsOptions = () => {
     { label: "Box", value: "8" },
   ];
 
+  const foreCheckTriggerOptions = [
+    { label: "Always", value: "1" },
+    { label: "When Leading", value: "2" },
+    { label: "When Trailing", value: "3" },
+    { label: "Close Games Only", value: "4" },
+  ];
+
+  const specialSituationSystemOptions = [
+    { label: "Use Base Systems", value: "0" },
+    { label: "Umbrella PP / Box PK", value: "1" },
+    { label: "Crash Net PP / Collapsing PK", value: "2" },
+    { label: "East-West PP / Zone PK", value: "3" },
+    { label: "Cycle PP / Trap PK", value: "4" },
+    { label: "Quick Trans PP / LW Lock PK", value: "5" },
+    { label: "Umbrella PP / Collapsing PK", value: "6" },
+    { label: "East-West PP / Box PK", value: "7" },
+    { label: "Crash Net PP / Box PK", value: "8" },
+  ];
+
   return {
     shotPreferenceOptions,
     playerSortPreferenceOptions,
@@ -411,5 +428,7 @@ export const getHCKAIGameplanOptionsOptions = () => {
     defensePreferenceOptions,
     offensiveSystemOptions,
     defensiveSystemOptions,
+    foreCheckTriggerOptions,
+    specialSituationSystemOptions,
   };
 };

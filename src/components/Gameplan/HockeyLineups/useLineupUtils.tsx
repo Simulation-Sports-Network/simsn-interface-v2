@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  CollegeGameplan,
   CollegeLineup,
   CollegePlayer,
   CollegeShootoutLineup,
@@ -8,6 +9,7 @@ import {
   ProfessionalPlayer,
   ProfessionalShootoutLineup,
   ProfessionalTeam,
+  ProGameplan,
 } from "../../../models/hockeyModels";
 import {
   AttackingGoalZone,
@@ -28,6 +30,150 @@ import {
   NeutralZone,
 } from "../../../_constants/constants";
 import { getLineup } from "./lineupHelper";
+
+type HockeyPlayer = CollegePlayer | ProfessionalPlayer;
+type HockeyGameplan = CollegeGameplan | ProGameplan;
+type HockeyLineup = CollegeLineup | ProfessionalLineup;
+
+const sortAttributes = [
+  "Overall",
+  "Overall",
+  "CloseShotAccuracy",
+  "LongShotAccuracy",
+  "Agility",
+  "PuckHandling",
+  "Strength",
+  "BodyChecking",
+  "StickChecking",
+  "Faceoffs",
+  "Passing",
+] as const;
+
+type SystemFits = {
+  GoodFits: { archetype: string; bonus: number }[];
+  BadFits: { archetype: string; penalty: number }[];
+};
+
+const systemWeight = (
+  systems: Record<number, SystemFits>,
+  system: number,
+  archetype: string,
+  intensity: number,
+) => {
+  const fits = systems[system];
+  if (!fits) return 0;
+  const weight =
+    fits.GoodFits.find((fit) => fit.archetype === archetype)?.bonus ??
+    fits.BadFits.find((fit) => fit.archetype === archetype)?.penalty ??
+    0;
+  return Math.trunc((weight * intensity) / 5);
+};
+
+const skaterScore = (
+  player: HockeyPlayer,
+  preferences: number[],
+  gameplan: HockeyGameplan,
+) => {
+  const attribute = (preference: number) =>
+    player[sortAttributes[preference] ?? "Overall"];
+  // The backend sums these attributes as uint8 values.
+  const base =
+    preferences[0] === 1
+      ? player.Overall
+      : preferences.reduce((sum, preference) => sum + attribute(preference), 0) %
+        256;
+  const offense = systemWeight(
+    offensiveSystemsInformationList,
+    gameplan.OffensiveSystem,
+    player.Archetype,
+    gameplan.OffensiveIntensity,
+  );
+  const defense = systemWeight(
+    defensiveSystemsInformationList,
+    gameplan.DefensiveSystem,
+    player.Archetype,
+    gameplan.DefensiveIntensity,
+  );
+  const compatibility = Math.max(
+    0,
+    Math.min(100, (Math.trunc((offense + defense) / 2) + 20) * 2),
+  );
+  return base * 0.9 + compatibility * 0.1;
+};
+
+export const autoSortHockeyLineups = <T extends HockeyLineup>(
+  lineups: T[],
+  eligiblePlayers: HockeyPlayer[],
+  gameplan: HockeyGameplan,
+): { lineups: T[]; emptySlots: number } => {
+  const ranked = (position: string, preferences: number[]) =>
+    eligiblePlayers
+      .filter((player) => player.Position === position)
+      .sort(
+        (a, b) =>
+          skaterScore(b, preferences, gameplan) -
+          skaterScore(a, preferences, gameplan),
+      );
+  const centers = ranked("C", [
+    gameplan.CenterSortPreference1,
+    gameplan.CenterSortPreference2,
+    gameplan.CenterSortPreference3,
+  ]);
+  const forwards = ranked("F", [
+    gameplan.ForwardSortPreference1,
+    gameplan.ForwardSortPreference2,
+    gameplan.ForwardSortPreference3,
+  ]);
+  const defenders = ranked("D", [
+    gameplan.DefenderSortPreference1,
+    gameplan.DefenderSortPreference2,
+    gameplan.DefenderSortPreference3,
+  ]);
+  const goalieAttribute =
+    gameplan.GoalieSortPreference === 2
+      ? "Goalkeeping"
+      : gameplan.GoalieSortPreference === 3
+        ? "GoalieVision"
+        : "Overall";
+  const goalies = eligiblePlayers
+    .filter((player) => player.Position === "G")
+    .sort((a, b) => b[goalieAttribute] - a[goalieAttribute]);
+  const used = new Set<number>();
+  let emptySlots = 0;
+  const next = (players: HockeyPlayer[]) => {
+    const player = players.find(
+      (candidate) => candidate.ID && !used.has(candidate.ID),
+    );
+    if (!player) {
+      emptySlots++;
+      return 0;
+    }
+    used.add(player.ID);
+    return player.ID;
+  };
+  const sortedLineups = lineups.map((lineup) => {
+    if (lineup.LineType === 1) {
+      return {
+        ...lineup,
+        CenterID: next(centers),
+        Forward1ID: next(forwards),
+        Forward2ID: next(forwards),
+      };
+    }
+    if (lineup.LineType === 2) {
+      return {
+        ...lineup,
+        Defender1ID: next(defenders),
+        Defender2ID: next(defenders),
+      };
+    }
+    if (lineup.LineType === 3) {
+      return { ...lineup, GoalieID: next(goalies) };
+    }
+    return lineup;
+  });
+  return { lineups: sortedLineups, emptySlots };
+};
 
 export const useCHLLineupUtils = (
   chlTeam?: CollegeTeam,
@@ -214,22 +360,6 @@ export const useCHLLineupUtils = (
           checkAgainstLimits(
             player[`${zone}Shot`],
             `${playerLabel} ${zone} Shot`,
-            playerLimits.min,
-            playerLimits.max,
-          );
-        }
-        if (player[`${zone}BodyCheck`]) {
-          checkAgainstLimits(
-            player[`${zone}BodyCheck`],
-            `${playerLabel} ${zone} Body Check`,
-            playerLimits.min,
-            playerLimits.max,
-          );
-        }
-        if (player[`${zone}StickCheck`]) {
-          checkAgainstLimits(
-            player[`${zone}StickCheck`],
-            `${playerLabel} ${zone} Stick Check`,
             playerLimits.min,
             playerLimits.max,
           );
@@ -547,22 +677,6 @@ export const usePHLLineupUtils = (
             playerLimits.max,
           );
         }
-        if (player[`${zone}BodyCheck`]) {
-          checkAgainstLimits(
-            player[`${zone}BodyCheck`],
-            `${playerLabel} ${zone} Body Check`,
-            playerLimits.min,
-            playerLimits.max,
-          );
-        }
-        if (player[`${zone}StickCheck`]) {
-          checkAgainstLimits(
-            player[`${zone}StickCheck`],
-            `${playerLabel} ${zone} Stick Check`,
-            playerLimits.min,
-            playerLimits.max,
-          );
-        }
       });
     };
 
@@ -736,7 +850,7 @@ export const getOffensiveSystemFromMap = (value: number): any => {
     case 2:
       return { label: "2-1-2 Forecheck", value: "2" };
     case 3:
-      return { label: "1-3-1 Forecheck", value: "3" };
+      return { label: "1-1-3 Forecheck", value: "3" };
     case 4:
       return { label: "Cycle Game", value: "4" };
     case 5:
@@ -775,6 +889,45 @@ export const getDefensiveSystemFromMap = (value: number): any => {
   }
 };
 
+export const getHCKForeCheckTriggerObject = (value: number): any => {
+  switch (value) {
+    case 2:
+      return { label: "When Leading", value: "2" };
+    case 3:
+      return { label: "When Trailing", value: "3" };
+    case 4:
+      return { label: "Close Games Only", value: "4" };
+    case 0:
+    case 1:
+    default:
+      return { label: "Always", value: "1" };
+  }
+};
+
+export const getHCKSpecialSituationSystemObject = (value: number): any => {
+  switch (value) {
+    case 1:
+      return { label: "Umbrella PP / Box PK", value: "1" };
+    case 2:
+      return { label: "Crash Net PP / Collapsing PK", value: "2" };
+    case 3:
+      return { label: "East-West PP / Zone PK", value: "3" };
+    case 4:
+      return { label: "Cycle PP / Trap PK", value: "4" };
+    case 5:
+      return { label: "Quick Trans PP / LW Lock PK", value: "5" };
+    case 6:
+      return { label: "Umbrella PP / Collapsing PK", value: "6" };
+    case 7:
+      return { label: "East-West PP / Box PK", value: "7" };
+    case 8:
+      return { label: "Crash Net PP / Box PK", value: "8" };
+    case 0:
+    default:
+      return { label: "Use Base Systems", value: "0" };
+  }
+};
+
 export const offensiveSystemsInformationList = {
   1: {
     Philosophy:
@@ -794,8 +947,7 @@ export const offensiveSystemsInformationList = {
   2: {
     Philosophy: "Aggressive two-forward pressure with one support",
     ZoneEffects: {
-      AGZ: { TurnoverChance: 5 },
-      AZ: { ShotBonus: 4, StickCheckBonus: 2, TurnoverChance: 5 },
+      AZ: { ShotBonus: 4, StickCheckBonus: 2, TurnoverChance: -5 },
       N: { AgilityBonus: 4, StickCheckBonus: 1, TurnoverChance: -2 },
     },
     GoodFits: [
@@ -895,16 +1047,16 @@ export const offensiveSystemsInformationList = {
     ZoneEffects: {
       AGZ: {
         ShotBonus: 6,
+        PassBonus: 1,
+        AgilityBonus: -3,
         BodyCheckBonus: 3,
         TurnoverChance: -2,
-        AgilityBonus: -3,
-        PassBonus: 1,
       },
       AZ: {
         ShotBonus: -3,
+        PassBonus: -1,
         BodyCheckBonus: 2,
         TurnoverChance: -1,
-        PassBonus: -1,
       },
     },
     GoodFits: [
@@ -968,9 +1120,8 @@ export const defensiveSystemsInformationList = {
   4: {
     Philosophy: "Clog neutral zone and force turnovers",
     ZoneEffects: {
-      DGZ: { StickCheckBonus: 5, AgilityBonus: 4 },
+      N: { StickCheckBonus: 5, AgilityBonus: 4, TurnoverChance: 4 },
       AZ: { StickCheckBonus: 3 },
-      TurnoverChance: 4,
     },
     GoodFits: [
       { archetype: "Grinder", bonus: 5 },
@@ -986,7 +1137,7 @@ export const defensiveSystemsInformationList = {
     Philosophy: "Disciplined defensive structure with left-wing coverage",
     ZoneEffects: {
       DZ: { StickCheckBonus: 4, BodyCheckBonus: 3 },
-      DGZ: { StickCheckBonus: 3 },
+      N: { StickCheckBonus: 3 },
     },
     GoodFits: [
       { archetype: "Two-Way", bonus: 5 },
@@ -999,18 +1150,20 @@ export const defensiveSystemsInformationList = {
     ],
   },
   6: {
-    Philosophy: "High-pressure defensive attack in all zones",
+    Philosophy: "High-pressure forecheck that trades deep-zone coverage for turnovers",
     ZoneEffects: {
-      AZ: { BodyCheckBonus: 6, StickCheckBonus: 4 },
-      DGZ: { BodyCheckBonus: 5, AgilityBonus: 3 },
-      TurnoverChance: 5,
+      AZ: { BodyCheckBonus: 6, StickCheckBonus: 4, TurnoverChance: 5 },
+      N: { BodyCheckBonus: 5, AgilityBonus: 3 },
+      DZ: { StickCheckBonus: -2, BodyCheckBonus: -2 },
+      DGZ: { StickCheckBonus: -3, BodyCheckBonus: -2 },
     },
     GoodFits: [
-      { archetype: "Enforcer", bonus: 5 },
-      { archetype: "Grinder", bonus: 4 },
+      { archetype: "Enforcer", bonus: 6 },
+      { archetype: "Grinder", bonus: 5 },
+      { archetype: "Two-Way", bonus: 3 },
     ],
     BadFits: [
-      { archetype: "Playmaker", penalty: -3 },
+      { archetype: "Playmaker", penalty: -4 },
       { archetype: "Sniper", penalty: -4 },
     ],
   },

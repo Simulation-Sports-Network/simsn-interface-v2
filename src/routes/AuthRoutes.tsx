@@ -1,3 +1,4 @@
+import { ReactElement } from "react";
 import { Navigate, Route } from "react-router-dom";
 import { AuthGuard } from "../guards/AuthGuards";
 import { RootRoute } from "../components/Home/RootRoute";
@@ -25,16 +26,27 @@ import { BaseballTradePage } from "../components/Team/baseball/BaseballTradePage
 import { BaseballFreeAgencyPage } from "../components/Team/baseball/BaseballFreeAgencyPage";
 import { BaseballRecruitingPage } from "../components/Team/baseball/BaseballRecruitingPage";
 import { BaseballProScoutingPage } from "../components/Team/baseball/BaseballProScoutingPage";
+import { CollegeRosterBreakdownPage } from "../components/Team/baseball/CollegeRosterBreakdownPage";
 import { BaseballIntamScoutingPage } from "../components/Team/baseball/BaseballIntamScoutingPage";
+import { BaseballTransferPortalPage } from "../components/Team/baseball/BaseballTransferPortalPage";
 import { BaseballIFAPage } from "../components/Team/baseball/BaseballIFAPage";
 import { MLBSchedulePage } from "../components/Schedule/BaseballSchedule/MLBSchedulePage";
 import { CollegeBaseballSchedulePage } from "../components/Schedule/BaseballSchedule/CollegeBaseballSchedulePage";
+import { BaseballGamePage } from "../components/Schedule/BaseballSchedule/BaseballGamePage";
+import { BaseballPlayerPage } from "../components/Team/baseball/BaseballPlayerPage";
+import { BaseballClubPage } from "../components/Team/baseball/BaseballClubPage";
+import { BaseballMovementPage } from "../components/Team/baseball/BaseballMovementPage";
+import {
+  BaseballCalendarCountdown,
+  BaseballCalendarPage,
+} from "../components/Schedule/BaseballSchedule/BaseballCalendarPage";
 import { BaseballStatsPage } from "../components/StatsPage/BaseballStats/BaseballStatsPage";
 import { BaseballInjuryPage } from "../components/Team/baseball/BaseballInjuryPage";
-import { PlayoffBracketPage } from "../components/SpecialEvents/BaseballEvents/PlayoffBracketPage";
-import { ConferenceTournamentPage } from "../components/SpecialEvents/BaseballEvents/ConferenceTournamentPage";
-import { AllStarGamePage } from "../components/SpecialEvents/BaseballEvents/AllStarGamePage";
-import { WBCPage } from "../components/SpecialEvents/BaseballEvents/WBCPage";
+import { BaseballTrainingCampPage } from "../components/Team/baseball/BaseballTrainingCampPage";
+import { BaseballPostseasonPage } from "../components/SpecialEvents/BaseballEvents/BaseballPostseasonPage";
+import { BaseballAwardsPage } from "../components/Team/baseball/Awards/BaseballAwardsPage";
+import { BaseballRouteFrame } from "../components/LandingPage/baseballNav";
+import { SportUiPage } from "../components/Common/SportUiPage";
 import { GameplanPage } from "../components/Gameplan/GameplanPage";
 import { RecruitingPage } from "../components/Recruiting/RecruitingPage";
 import { SchedulePage } from "../components/Schedule/SchedulePage";
@@ -63,10 +75,111 @@ import { CollegeLacrosseAdminPage } from "../components/Lacrosse/CollegeLacrosse
 import { CollegeLacrosseRecruitingPage } from "../components/Lacrosse/CollegeLacrosseRecruitingPage";
 import { CollegeLacrosseSchedulePage } from "../components/Lacrosse/CollegeLacrosseSchedulePage";
 import { CollegeLacrosseStatisticsPage } from "../components/Lacrosse/CollegeLacrosseStatisticsPage";
+import { VolleyballTeamPage } from "../components/Volleyball/VolleyballTeamPage";
+import { VolleyballSchedulePage } from "../components/Volleyball/VolleyballSchedulePage";
+import { VolleyballCalendarPage } from "../components/Volleyball/VolleyballCalendarPage";
+import { VolleyballMatchPage } from "../components/Volleyball/VolleyballMatchPage";
+import { VolleyballHistoryPage } from "../components/Volleyball/VolleyballHistoryPage";
+import {
+  VolleyballCoachPage,
+  VolleyballCoachPersonPage,
+  VolleyballApplyPage,
+  VolleyballCoachViewPage,
+} from "../components/Volleyball/VolleyballCoachPage";
+import { VolleyballLineupPage } from "../components/Volleyball/VolleyballLineupPage";
+import { VolleyballTacticsPage } from "../components/Volleyball/VolleyballTacticsPage";
+import { VolleyballDevelopmentPage } from "../components/Volleyball/VolleyballDevelopmentPage";
+import { VolleyballStaffPage } from "../components/Volleyball/VolleyballStaffPage";
+import { VolleyballRecruitingPage } from "../components/Volleyball/VolleyballRecruitingPage";
+import {
+  VolleyballCarouselPage,
+  VolleyballFinancesPage,
+} from "../components/Volleyball/VolleyballOfficePages";
+import {
+  VolleyballDraftPage,
+  VolleyballFreeAgencyPage,
+  VolleyballTradesPage,
+} from "../components/Volleyball/VolleyballProPages";
+import {
+  VolleyballLeagueHome,
+  VolleyballPlayerPage,
+  VolleyballTeamsPage,
+} from "../components/Volleyball/VolleyballLeaguePages";
+import {
+  VolleyballStatisticsPage,
+  VolleyballTopPlaysPage,
+} from "../components/Volleyball/VolleyballStatsPages";
+
+// The volleyball pages that exist. The rally path opens the match page; the
+// rally viewer itself is still to come.
+const volleyballPages: Array<[path: string, page: ReactElement]> = [
+  [routes.CVB_STATISTICS, <VolleyballStatisticsPage kind="college" />],
+  [routes.PVB_STATISTICS, <VolleyballStatisticsPage kind="pro" />],
+  [routes.CVB_TOP_PLAYS, <VolleyballTopPlaysPage kind="college" />],
+  [routes.PVB_TOP_PLAYS, <VolleyballTopPlaysPage kind="pro" />],
+  [routes.CVB_STAFF, <VolleyballStaffPage kind="college" />],
+  [routes.PVB_STAFF, <VolleyballStaffPage kind="pro" />],
+  [routes.PVB_FREE_AGENCY, <VolleyballFreeAgencyPage />],
+  [routes.PVB_TRADES, <VolleyballTradesPage />],
+  [routes.PVB_DRAFT, <VolleyballDraftPage />],
+  [routes.CVB_RECRUITING, <VolleyballRecruitingPage market="hs" />],
+  [routes.CVB_TRANSFER, <VolleyballRecruitingPage market="portal" />],
+  [routes.CVB_CAROUSEL, <VolleyballCarouselPage />],
+  [routes.CVB_FINANCES, <VolleyballFinancesPage kind="college" />],
+  [routes.PVB_FINANCES, <VolleyballFinancesPage kind="pro" />],
+  [routes.CVB_HOME, <VolleyballLeagueHome kind="college" />],
+  [routes.CVB_TEAMS, <VolleyballTeamsPage kind="college" />],
+  [routes.CVB_TEAM, <VolleyballTeamPage kind="college" />],
+  [routes.CVB_SCHEDULE, <VolleyballSchedulePage kind="college" />],
+  [routes.CVB_CALENDAR, <VolleyballCalendarPage kind="college" />],
+  [routes.CVB_MATCH, <VolleyballMatchPage kind="college" />],
+  [routes.CVB_MATCH_RALLY, <VolleyballMatchPage kind="college" />],
+  [routes.CVB_HISTORY, <VolleyballHistoryPage kind="college" />],
+  [routes.CVB_PLAYER, <VolleyballPlayerPage kind="college" />],
+  [routes.CVB_COACH, <VolleyballCoachPage kind="college" />],
+  [routes.PVB_COACH, <VolleyballCoachPage kind="pro" />],
+  [routes.CVB_COACH_VIEW, <VolleyballCoachViewPage />],
+  [routes.CVB_COACH_PERSON, <VolleyballCoachPersonPage />],
+  [routes.CVB_APPLY, <VolleyballApplyPage kind="college" />],
+  [routes.PVB_APPLY, <VolleyballApplyPage kind="pro" />],
+  [routes.CVB_LINEUP, <VolleyballLineupPage kind="college" />],
+  [routes.CVB_TACTICS, <VolleyballTacticsPage kind="college" />],
+  [routes.CVB_DEVELOPMENT, <VolleyballDevelopmentPage kind="college" />],
+  [routes.PVB_LINEUP, <VolleyballLineupPage kind="pro" />],
+  [routes.PVB_TACTICS, <VolleyballTacticsPage kind="pro" />],
+  [routes.PVB_DEVELOPMENT, <VolleyballDevelopmentPage kind="pro" />],
+  [routes.PVB_HOME, <VolleyballLeagueHome kind="pro" />],
+  [routes.PVB_TEAMS, <VolleyballTeamsPage kind="pro" />],
+  [routes.PVB_TEAM, <VolleyballTeamPage kind="pro" />],
+  [routes.PVB_SCHEDULE, <VolleyballSchedulePage kind="pro" />],
+  [routes.PVB_CALENDAR, <VolleyballCalendarPage kind="pro" />],
+  [routes.PVB_MATCH, <VolleyballMatchPage kind="pro" />],
+  [routes.PVB_MATCH_RALLY, <VolleyballMatchPage kind="pro" />],
+  [routes.PVB_HISTORY, <VolleyballHistoryPage kind="pro" />],
+  [routes.PVB_PLAYER, <VolleyballPlayerPage kind="pro" />],
+];
 
 // Will Add More Pages here for authorized users (Logged in)
 export const AuthRoutes = [
   <Route key="Home" path={routes.HOME} element={<RootRoute />} />,
+  <Route
+    key="Sport UI"
+    path={routes.SPORT_UI}
+    element={
+      <AuthGuard>
+        <SportUiPage />
+      </AuthGuard>
+    }
+  />,
+  ...volleyballPages.map(([path, page]) => (
+    <Route
+      key={`Volleyball ${path}`}
+      path={path}
+      // Keyed by path so a page starts fresh when the league changes,
+      // instead of carrying one league's choices into the other.
+      element={<AuthGuard key={path}>{page}</AuthGuard>}
+    />
+  )),
   <Route
     key="CLAX Home"
     path={routes.CLAX_HOME}
@@ -568,7 +681,20 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_TEAM}
     element={
       <AuthGuard>
-        <BaseballTeamPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballTeamPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Classes"
+    path={routes.COLLEGE_BASEBALL_CLASSES}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <CollegeRosterBreakdownPage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -577,7 +703,9 @@ export const AuthRoutes = [
     path={routes.MLB_TEAM}
     element={
       <AuthGuard>
-        <BaseballTeamPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballTeamPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -586,7 +714,9 @@ export const AuthRoutes = [
     path={routes.MLB_FINANCIALS}
     element={
       <AuthGuard>
-        <BaseballFinancialsPage />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballFinancialsPage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -595,7 +725,9 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_GAMEPLAN}
     element={
       <AuthGuard>
-        <BaseballGameplanPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballGameplanPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -604,7 +736,9 @@ export const AuthRoutes = [
     path={routes.MLB_GAMEPLAN}
     element={
       <AuthGuard>
-        <BaseballGameplanPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballGameplanPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -613,7 +747,9 @@ export const AuthRoutes = [
     path={routes.MLB_TRADES}
     element={
       <AuthGuard>
-        <BaseballTradePage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballTradePage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -622,7 +758,13 @@ export const AuthRoutes = [
     path={routes.MLB_FREE_AGENCY}
     element={
       <AuthGuard>
-        <BaseballFreeAgencyPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballCalendarCountdown
+            league={SimMLB}
+            categories={["free_agency"]}
+          />
+          <BaseballFreeAgencyPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -631,7 +773,9 @@ export const AuthRoutes = [
     path={routes.MLB_PRO_SCOUTING}
     element={
       <AuthGuard>
-        <BaseballProScoutingPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballProScoutingPage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -640,7 +784,24 @@ export const AuthRoutes = [
     path={routes.MLB_INTAM_SCOUTING}
     element={
       <AuthGuard>
-        <BaseballIntamScoutingPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballIntamScoutingPage league={SimMLB} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Transfer Portal"
+    path={routes.COLLEGE_BASEBALL_TRANSFER_PORTAL}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballCalendarCountdown
+            league={SimCollegeBaseball}
+            categories={["recruiting"]}
+          />
+          <BaseballTransferPortalPage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -649,7 +810,13 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_RECRUITING}
     element={
       <AuthGuard>
-        <BaseballRecruitingPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballCalendarCountdown
+            league={SimCollegeBaseball}
+            categories={["recruiting"]}
+          />
+          <BaseballRecruitingPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -658,7 +825,9 @@ export const AuthRoutes = [
     path={routes.MLB_SCHEDULE}
     element={
       <AuthGuard>
-        <MLBSchedulePage />
+        <BaseballRouteFrame league={SimMLB}>
+          <MLBSchedulePage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -667,7 +836,119 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_SCHEDULE}
     element={
       <AuthGuard>
-        <CollegeBaseballSchedulePage />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <CollegeBaseballSchedulePage />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  // One game's page: box score, play-by-play, replay.
+  ...[routes.MLB_GAME, routes.MLB_GAME_TAB, routes.MLB_GAME_REPLAY_AT].map(
+    (path) => (
+      <Route
+        key={`MLB Game ${path}`}
+        path={path}
+        element={
+          <AuthGuard>
+            <BaseballRouteFrame league={SimMLB}>
+              <BaseballGamePage league={SimMLB} />
+            </BaseballRouteFrame>
+          </AuthGuard>
+        }
+      />
+    ),
+  ),
+  ...[
+    routes.COLLEGE_BASEBALL_GAME,
+    routes.COLLEGE_BASEBALL_GAME_TAB,
+    routes.COLLEGE_BASEBALL_GAME_REPLAY_AT,
+  ].map((path) => (
+    <Route
+      key={`College Baseball Game ${path}`}
+      path={path}
+      element={
+        <AuthGuard>
+          <BaseballRouteFrame league={SimCollegeBaseball}>
+            <BaseballGamePage league={SimCollegeBaseball} />
+          </BaseballRouteFrame>
+        </AuthGuard>
+      }
+    />
+  )),
+  <Route
+    key="MLB Player Movement"
+    path={routes.MLB_MOVEMENT}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballMovementPage />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="MLB Player"
+    path={routes.MLB_PLAYER}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballPlayerPage league={SimMLB} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Player"
+    path={routes.COLLEGE_BASEBALL_PLAYER}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballPlayerPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="MLB Club"
+    path={routes.MLB_CLUB}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballClubPage league={SimMLB} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Club"
+    path={routes.COLLEGE_BASEBALL_CLUB}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballClubPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="MLB Calendar"
+    path={routes.MLB_CALENDAR}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballCalendarPage league={SimMLB} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Calendar"
+    path={routes.COLLEGE_BASEBALL_CALENDAR}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballCalendarPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -676,7 +957,9 @@ export const AuthRoutes = [
     path={routes.MLB_STATS}
     element={
       <AuthGuard>
-        <BaseballStatsPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballStatsPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -685,7 +968,9 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_STATS}
     element={
       <AuthGuard>
-        <BaseballStatsPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballStatsPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -694,7 +979,9 @@ export const AuthRoutes = [
     path={routes.MLB_INJURIES}
     element={
       <AuthGuard>
-        <BaseballInjuryPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballInjuryPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -703,7 +990,31 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_INJURIES}
     element={
       <AuthGuard>
-        <BaseballInjuryPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballInjuryPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="MLB Training Camp"
+    path={routes.MLB_TRAINING_CAMP}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballTrainingCampPage league={SimMLB} />
+        </BaseballRouteFrame>
+      </AuthGuard>
+    }
+  />,
+  <Route
+    key="College Baseball Training Camp"
+    path={routes.COLLEGE_BASEBALL_TRAINING_CAMP}
+    element={
+      <AuthGuard>
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballTrainingCampPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -712,7 +1023,13 @@ export const AuthRoutes = [
     path={routes.MLB_PLAYOFFS}
     element={
       <AuthGuard>
-        <PlayoffBracketPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballCalendarCountdown
+            league={SimMLB}
+            categories={["postseason"]}
+          />
+          <BaseballPostseasonPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -721,7 +1038,13 @@ export const AuthRoutes = [
     path={routes.COLLEGE_BASEBALL_PLAYOFFS}
     element={
       <AuthGuard>
-        <PlayoffBracketPage league={SimCollegeBaseball} />
+        <BaseballRouteFrame league={SimCollegeBaseball}>
+          <BaseballCalendarCountdown
+            league={SimCollegeBaseball}
+            categories={["postseason"]}
+          />
+          <BaseballPostseasonPage league={SimCollegeBaseball} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -729,35 +1052,42 @@ export const AuthRoutes = [
     key="College Baseball Conference Tournament"
     path={routes.COLLEGE_BASEBALL_CONF_TOURNAMENT}
     element={
-      <AuthGuard>
-        <ConferenceTournamentPage />
-      </AuthGuard>
+      <Navigate to={`${routes.COLLEGE_BASEBALL_PLAYOFFS}?tab=tournaments`} replace />
     }
   />,
   <Route
     key="MLB All-Star Game"
     path={routes.MLB_ALLSTAR}
+    element={<Navigate to={`${routes.MLB_PLAYOFFS}?tab=allstar`} replace />}
+  />,
+  <Route
+    key="MLB Awards"
+    path={routes.MLB_AWARDS}
     element={
       <AuthGuard>
-        <AllStarGamePage />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballAwardsPage />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
   <Route
     key="MLB WBC"
     path={routes.MLB_WBC}
-    element={
-      <AuthGuard>
-        <WBCPage />
-      </AuthGuard>
-    }
+    element={<Navigate to={`${routes.MLB_PLAYOFFS}?tab=wbc`} replace />}
   />,
   <Route
     key="MLB Draft"
     path={routes.MLB_DRAFT_ROOM}
     element={
       <AuthGuard>
-        <DraftPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballCalendarCountdown
+            league={SimMLB}
+            categories={["draft"]}
+          />
+          <DraftPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,
@@ -766,7 +1096,13 @@ export const AuthRoutes = [
     path={routes.MLB_IFA}
     element={
       <AuthGuard>
-        <BaseballIFAPage league={SimMLB} />
+        <BaseballRouteFrame league={SimMLB}>
+          <BaseballCalendarCountdown
+            league={SimMLB}
+            categories={["ifa"]}
+          />
+          <BaseballIFAPage league={SimMLB} />
+        </BaseballRouteFrame>
       </AuthGuard>
     }
   />,

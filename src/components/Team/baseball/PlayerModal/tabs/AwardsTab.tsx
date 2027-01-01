@@ -1,152 +1,103 @@
-import { FC, memo, useMemo } from "react";
-import { Text } from "../../../../../_design/Typography";
-import { Border } from "../../../../../_design/Borders";
+import { FC, useMemo } from "react";
+import { KeyedLoad } from "../../../../../_hooks/useKeyedLoad";
 import type {
   PlayerAward,
   PlayerAwardsResponse,
 } from "../../../../../models/baseball/baseballStatsModels";
+import { SportChip } from "../../../../Common/SportKit";
+import { SportLoad } from "../../../../Common/SportTable";
+import { awardQualifiedLabel, useLeagueYearLabels } from "../../Awards/awardsDisplay";
+import { PlayerGroupTitle, PlayerNote, PlayerPanel } from "../sections/playerPanels";
 
-interface AwardsTabProps {
-  awards: PlayerAwardsResponse | null;
-  awardsLoading: boolean;
-}
+type ShelfGroup = "trophies" | "championships" | "selections";
 
-/** Tailwind classes per award category, used for the timeline badge. */
-const CATEGORY_BADGE: Record<string, string> = {
-  major: "bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
-  pitching: "bg-blue-200 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  batting: "bg-green-200 text-green-800 dark:bg-green-900 dark:text-green-200",
-  fielding:
-    "bg-purple-200 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
-  selection: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
-};
+const SHELVES: [ShelfGroup, string][] = [
+  ["trophies", "Trophies"],
+  ["championships", "Championships"],
+  ["selections", "Selections"],
+];
 
-const categoryClass = (category: string) =>
-  CATEGORY_BADGE[category] ?? CATEGORY_BADGE.selection;
+const groupOf = (category: string | undefined): ShelfGroup =>
+  category === "selection"
+    ? "selections"
+    : category === "championship"
+      ? "championships"
+      : "trophies";
 
-/** Build the display label for an award, e.g. "AL Silver Slugger (3B)". */
-const awardLabel = (a: PlayerAward): string => {
-  const prefix = a.sub_league ? `${a.sub_league} ` : "";
-  const suffix = a.position_code ? ` (${a.position_code})` : "";
-  return `${prefix}${a.award_name}${suffix}`;
-};
+/** His honours: the count of each, then every one by season, newest first. */
+export const AwardsTab: FC<{ awards: KeyedLoad<PlayerAwardsResponse> }> = ({ awards }) => {
+  const list = awards.data?.awards;
+  const summary = awards.data?.summary;
+  // Season names come from the session-cached awards history, asked for
+  // only once there is something to label.
+  const years = useLeagueYearLabels((list?.length ?? 0) > 0);
 
-export const AwardsTab: FC<AwardsTabProps> = memo(
-  ({ awards, awardsLoading }) => {
-    // Group awards by season (already newest-first from the API).
-    const seasons = useMemo(() => {
-      const groups: { leagueYearId: number; awards: PlayerAward[] }[] = [];
-      const index = new Map<number, number>();
-      for (const a of awards?.awards ?? []) {
-        let i = index.get(a.league_year_id);
-        if (i === undefined) {
-          i = groups.length;
-          index.set(a.league_year_id, i);
-          groups.push({ leagueYearId: a.league_year_id, awards: [] });
-        }
-        groups[i].awards.push(a);
-      }
-      return groups;
-    }, [awards]);
-
-    // Headline summary: "3× MVP · 2× Silver Slugger · 4× All-Star", most wins first.
-    const summaryParts = useMemo(() => {
-      const entries = Object.values(awards?.summary ?? {});
-      return entries
-        .filter((e) => e.wins > 0)
-        .sort((a, b) => b.wins - a.wins)
-        .map((e) => `${e.wins}× ${e.name}`);
-    }, [awards]);
-
-    if (awardsLoading) {
-      return (
-        <Border classes="p-3">
-          <Text variant="small" classes="text-gray-400 py-4 text-center">
-            Loading awards...
-          </Text>
-        </Border>
-      );
+  const seasons = useMemo(() => {
+    const groups = new Map<number, PlayerAward[]>();
+    for (const award of list ?? []) {
+      groups.set(award.league_year_id, [...(groups.get(award.league_year_id) ?? []), award]);
     }
+    return [...groups.entries()];
+  }, [list]);
 
-    if (!awards || awards.awards.length === 0) {
-      return (
-        <Border classes="p-3">
-          <Text variant="small" classes="text-gray-400 py-4 text-center">
-            No awards yet.
-          </Text>
-        </Border>
-      );
-    }
+  // "3× MVP · 2× Silver Slugger", most wins first, by kind.
+  const shelves = useMemo(() => {
+    const kind = new Map((list ?? []).map((award) => [award.award_code, award.category]));
+    const lines: Record<ShelfGroup, string[]> = { trophies: [], championships: [], selections: [] };
+    Object.entries(summary ?? {})
+      .filter(([, entry]) => entry.wins > 0)
+      .sort(([, a], [, b]) => b.wins - a.wins)
+      .forEach(([code, entry]) => {
+        lines[groupOf(kind.get(code))].push(`${entry.wins}× ${entry.name}`);
+      });
+    return lines;
+  }, [list, summary]);
 
-    return (
-      <Border classes="p-3">
-        {/* Headline summary line */}
-        {summaryParts.length > 0 && (
-          <Text variant="small" classes="font-semibold mb-3">
-            {summaryParts.join(" · ")}
-          </Text>
-        )}
-
-        {/* Timeline grouped by season */}
-        <div className="flex flex-col gap-3">
-          {seasons.map((season) => (
-            <div key={season.leagueYearId}>
-              <Text
-                variant="xs"
-                classes="font-semibold text-gray-400 mb-1"
-              >
-                Season {season.leagueYearId}
-              </Text>
-              <div className="flex flex-col gap-1">
-                {season.awards.map((a) => (
-                  <div
-                    key={a.award_id}
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded-sm text-[10px] font-medium capitalize shrink-0 ${categoryClass(
-                          a.category,
-                        )}`}
-                      >
-                        {a.category}
+  return (
+    <SportLoad loading={awards.loading && !awards.data} error={awards.error} rows={3}>
+      <PlayerPanel title="Awards">
+        {!list || list.length === 0 ? (
+          <PlayerNote>No awards yet.</PlayerNote>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <dl className="flex flex-col gap-0.5 text-sm">
+              {SHELVES.filter(([key]) => shelves[key].length > 0).map(([key, label]) => (
+                <div key={key} className="flex gap-2">
+                  <dt className="text-(--text-muted)">{label}</dt>
+                  <dd className="font-semibold">{shelves[key].join(" · ")}</dd>
+                </div>
+              ))}
+            </dl>
+            {seasons.map(([leagueYearId, seasonAwards]) => (
+              <div key={leagueYearId}>
+                <PlayerGroupTitle>
+                  {years.get(leagueYearId) ?? `Season ${leagueYearId}`}
+                </PlayerGroupTitle>
+                <ul className="flex flex-col gap-1">
+                  {seasonAwards.map((award) => (
+                    <li key={award.award_id} className="flex items-center gap-2 text-sm">
+                      <SportChip>{award.category}</SportChip>
+                      <span className="min-w-0 flex-1 truncate">
+                        {awardQualifiedLabel(award)}
+                        {award.team_abbrev && (
+                          <span className="text-(--text-muted)"> · {award.team_abbrev}</span>
+                        )}
                       </span>
-                      <Text variant="xs" classes="truncate">
-                        {awardLabel(a)}
-                        {a.team_abbrev ? (
-                          <span className="text-gray-400">
-                            {" "}
-                            · {a.team_abbrev}
-                          </span>
-                        ) : null}
-                      </Text>
-                    </div>
-                    <span className="shrink-0">
-                      {a.is_winner ? (
-                        a.vote_share != null ? (
-                          <Text
-                            variant="xs"
-                            classes="text-gray-400 whitespace-nowrap"
-                          >
-                            {Math.round(a.vote_share * 100)}%
-                          </Text>
-                        ) : null
-                      ) : (
-                        <Text
-                          variant="xs"
-                          classes="text-gray-400 whitespace-nowrap"
-                        >
-                          Finalist #{a.rank}
-                        </Text>
-                      )}
-                    </span>
-                  </div>
-                ))}
+                      <span className="shrink-0 whitespace-nowrap text-xs text-(--text-muted)">
+                        {award.is_winner
+                          ? award.vote_share != null
+                            ? `${Math.round(award.vote_share * 100)}% of the vote`
+                            : "Won"
+                          : `Finalist, ${award.rank}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          ))}
-        </div>
-      </Border>
-    );
-  },
-);
+            ))}
+          </div>
+        )}
+      </PlayerPanel>
+    </SportLoad>
+  );
+};

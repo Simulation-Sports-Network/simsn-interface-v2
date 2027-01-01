@@ -3062,6 +3062,7 @@ export class NBAPlayerStats {
   Turnovers: number;
   Fouls: number;
   FouledOut: boolean;
+  Exhaustion?: number | null;
   IsInjured: boolean;
   InjuryName: string;
   InjuryType: string;
@@ -3103,6 +3104,7 @@ export class NBAPlayerStats {
     this.Turnovers = source["Turnovers"];
     this.Fouls = source["Fouls"];
     this.FouledOut = source["FouledOut"];
+    this.Exhaustion = source["Exhaustion"];
     this.IsInjured = source["IsInjured"];
     this.InjuryName = source["InjuryName"];
     this.InjuryType = source["InjuryType"];
@@ -3286,6 +3288,13 @@ export class NBAExtensionOffer {
       return new classs(a);
     }
     return a;
+  }
+
+  updateField(name: string, value: number): NBAExtensionOffer {
+    const copy = new NBAExtensionOffer();
+    Object.assign(copy, this);
+    (copy as any)[name] = value;
+    return copy;
   }
 }
 export class NBAWaiverOffer {
@@ -3941,6 +3950,7 @@ export class CollegePlayerStats {
   Turnovers: number;
   Fouls: number;
   FouledOut: boolean;
+  Exhaustion?: number | null;
   IsInjured: boolean;
   InjuryName: string;
   InjuryType: string;
@@ -3982,6 +3992,7 @@ export class CollegePlayerStats {
     this.Turnovers = source["Turnovers"];
     this.Fouls = source["Fouls"];
     this.FouledOut = source["FouledOut"];
+    this.Exhaustion = source["Exhaustion"];
     this.IsInjured = source["IsInjured"];
     this.InjuryName = source["InjuryName"];
     this.InjuryType = source["InjuryType"];
@@ -7282,6 +7293,7 @@ export class MatchResultsPlayer {
   Blocks: number;
   Turnovers: number;
   Fouls: number;
+  Exhaustion?: number | null;
 
   constructor(source: any = {}) {
     if ("string" === typeof source) source = JSON.parse(source);
@@ -7313,6 +7325,7 @@ export class MatchResultsPlayer {
     this.Blocks = source["Blocks"];
     this.Turnovers = source["Turnovers"];
     this.Fouls = source["Fouls"];
+    this.Exhaustion = source["Exhaustion"];
   }
 }
 export class MatchResultsResponse {

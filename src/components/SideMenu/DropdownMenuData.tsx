@@ -6,10 +6,12 @@ import {
   SimCHL,
   SimCLAX,
   SimCollegeBaseball,
+  SimCVB,
   SimMLB,
   SimNBA,
   SimNFL,
   SimPHL,
+  SimPVB,
 } from "../../_constants/constants";
 import routes from "../../_constants/routes";
 import { useNavigate } from "react-router-dom";
@@ -43,6 +45,17 @@ export const useSideMenu = () => {
 
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const toggleDropdown = () => setIsDropdownOpen((prev) => !prev);
+  const volleyballLinks = (
+    league: League,
+    links: Array<[label: string, route: string]>,
+  ): DropdownItem[] =>
+    links.map(([label, route]) => ({
+      label,
+      isRoute: true,
+      route: clax(route),
+      league,
+      toggle: () => toggleMenu(),
+    }));
   const dropdowns: Record<string, DropdownItem[]> = {
     SimCFB: [
       {
@@ -406,6 +419,14 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "Classes",
+        isRoute: true,
+        route: routes.COLLEGE_BASEBALL_CLASSES,
+        league: SimCollegeBaseball,
+        click: () => navigate(routes.COLLEGE_BASEBALL_CLASSES),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Recruiting",
         isRoute: true,
         route: routes.COLLEGE_BASEBALL_RECRUITING,
@@ -414,11 +435,27 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "Transfer Portal",
+        isRoute: true,
+        route: routes.COLLEGE_BASEBALL_TRANSFER_PORTAL,
+        league: SimCollegeBaseball,
+        click: () => navigate(routes.COLLEGE_BASEBALL_TRANSFER_PORTAL),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Schedule",
         isRoute: true,
         route: routes.COLLEGE_BASEBALL_SCHEDULE,
         league: SimCollegeBaseball,
         click: () => navigate(routes.COLLEGE_BASEBALL_SCHEDULE),
+        toggle: () => toggleMenu(),
+      },
+      {
+        label: "Calendar",
+        isRoute: true,
+        route: routes.COLLEGE_BASEBALL_CALENDAR,
+        league: SimCollegeBaseball,
+        click: () => navigate(routes.COLLEGE_BASEBALL_CALENDAR),
         toggle: () => toggleMenu(),
       },
       {
@@ -438,11 +475,11 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
-        label: "Conf. Tournament",
+        label: "Spring Training",
         isRoute: true,
-        route: routes.COLLEGE_BASEBALL_CONF_TOURNAMENT,
+        route: routes.COLLEGE_BASEBALL_TRAINING_CAMP,
         league: SimCollegeBaseball,
-        click: () => navigate(routes.COLLEGE_BASEBALL_CONF_TOURNAMENT),
+        click: () => navigate(routes.COLLEGE_BASEBALL_TRAINING_CAMP),
         toggle: () => toggleMenu(),
       },
       {
@@ -483,6 +520,14 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "Player Movement",
+        isRoute: true,
+        route: routes.MLB_MOVEMENT,
+        league: SimMLB,
+        click: () => navigate(routes.MLB_MOVEMENT),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Gameplan",
         isRoute: true,
         route: routes.MLB_GAMEPLAN,
@@ -498,6 +543,14 @@ export const useSideMenu = () => {
       //   click: () => navigate(routes.MLB_INTAM_SCOUTING),
       //   toggle: () => toggleMenu(),
       // },
+      {
+        label: "Pro Scouting",
+        isRoute: true,
+        route: routes.MLB_PRO_SCOUTING,
+        league: SimMLB,
+        click: () => navigate(routes.MLB_PRO_SCOUTING),
+        toggle: () => toggleMenu(),
+      },
       {
         label: "Free Agency",
         isRoute: true,
@@ -531,6 +584,14 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "Calendar",
+        isRoute: true,
+        route: routes.MLB_CALENDAR,
+        league: SimMLB,
+        click: () => navigate(routes.MLB_CALENDAR),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Statistics",
         isRoute: true,
         route: routes.MLB_STATS,
@@ -547,7 +608,15 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
-        label: "Playoffs",
+        label: "Spring Training",
+        isRoute: true,
+        route: routes.MLB_TRAINING_CAMP,
+        league: SimMLB,
+        click: () => navigate(routes.MLB_TRAINING_CAMP),
+        toggle: () => toggleMenu(),
+      },
+      {
+        label: "Postseason",
         isRoute: true,
         route: routes.MLB_PLAYOFFS,
         league: SimMLB,
@@ -555,19 +624,11 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
-        label: "All-Star Game",
+        label: "Awards",
         isRoute: true,
-        route: routes.MLB_ALLSTAR,
+        route: routes.MLB_AWARDS,
         league: SimMLB,
-        click: () => navigate(routes.MLB_ALLSTAR),
-        toggle: () => toggleMenu(),
-      },
-      {
-        label: "World Baseball Classic",
-        isRoute: true,
-        route: routes.MLB_WBC,
-        league: SimMLB,
-        click: () => navigate(routes.MLB_WBC),
+        click: () => navigate(routes.MLB_AWARDS),
         toggle: () => toggleMenu(),
       },
       {
@@ -628,6 +689,38 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
     ],
+    SimCVB: volleyballLinks(SimCVB, [
+      ["Team", routes.CVB_TEAM],
+      ["Lineup", routes.CVB_LINEUP],
+      ["Tactics", routes.CVB_TACTICS],
+      ["Development", routes.CVB_DEVELOPMENT],
+      ["Recruiting", routes.CVB_RECRUITING],
+      ["Transfer Portal", routes.CVB_TRANSFER],
+      ["Staff", routes.CVB_STAFF],
+      ["Finances", routes.CVB_FINANCES],
+      ["Coaching Changes", routes.CVB_CAROUSEL],
+      ["Schedule", routes.CVB_SCHEDULE],
+      ["Calendar", routes.CVB_CALENDAR],
+      ["Statistics", routes.CVB_STATISTICS],
+      ["History", routes.CVB_HISTORY],
+      ["Coach", routes.CVB_COACH],
+    ]),
+    SimPVB: volleyballLinks(SimPVB, [
+      ["Team", routes.PVB_TEAM],
+      ["Lineup", routes.PVB_LINEUP],
+      ["Tactics", routes.PVB_TACTICS],
+      ["Development", routes.PVB_DEVELOPMENT],
+      ["Free Agency", routes.PVB_FREE_AGENCY],
+      ["Trades", routes.PVB_TRADES],
+      ["Draft", routes.PVB_DRAFT],
+      ["Staff", routes.PVB_STAFF],
+      ["Finances", routes.PVB_FINANCES],
+      ["Schedule", routes.PVB_SCHEDULE],
+      ["Calendar", routes.PVB_CALENDAR],
+      ["Statistics", routes.PVB_STATISTICS],
+      ["History", routes.PVB_HISTORY],
+      ["Coach", routes.PVB_COACH],
+    ]),
   };
 
   return {

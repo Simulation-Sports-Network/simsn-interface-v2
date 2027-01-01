@@ -1,4 +1,5 @@
-export const baseUrl = "https://calebrose.io/simfba-logo-cdn";
+export const baseUrl =
+  "https://simulation-sports-network.github.io/simfba-logo-cdn";
 
 export const simLogos = {
   SimSN: `${baseUrl}/icons/simsn_logo.webp`,
@@ -13,6 +14,8 @@ export const simLogos = {
   SimCLAX: "/simlax-logo.png",
   SimCBL: `${baseUrl}/icons/simcbl.png`,
   SimMiLB: `${baseUrl}/icons/simmilb.png`,
+  SimCVB: `${baseUrl}/icons/simcvb.png`,
+  SimPVB: `${baseUrl}/icons/simpvb.png`,
 };
 
 export const logos = {

@@ -612,8 +612,8 @@ export const GetHockeyPlayerStatsValues = (
       { label: "OTG", value: stats.OvertimeGoals },
       { label: "GWG", value: stats.GameWinningGoals },
       { label: "SOG", value: stats.Shots },
-      { label: "S%", value: (stats.ShootingPercentage * 100).toFixed(3) },
-      { label: "FO%", value: stats.FaceOffWinPercentage.toFixed(3) },
+      { label: "S%", value: `${((stats.ShootingPercentage || 0) * 100).toFixed(2)}%` },
+      { label: "FO%", value: `${((stats.FaceOffWinPercentage || 0) * 100).toFixed(2)}%` },
       { label: "FOW", value: stats.FaceOffsWon },
       { label: "FOA", value: stats.FaceOffs },
       { label: "BCHK", value: stats.BodyChecks },
@@ -667,8 +667,8 @@ export const GetHockeyTeamStatsValues = (
     { label: "OTG", value: stats.OvertimeGoals },
     { label: "GWG", value: stats.GameWinningGoals },
     { label: "SOG", value: stats.Shots },
-    { label: "S%", value: stats.ShootingPercentage.toFixed(3) },
-    { label: "FO%", value: stats.FaceOffWinPercentage.toFixed(3) },
+    { label: "S%", value: `${((stats.ShootingPercentage || 0) * 100).toFixed(2)}%` },
+    { label: "FO%", value: `${((stats.FaceOffWinPercentage || 0) * 100).toFixed(2)}%` },
     { label: "FOW", value: stats.FaceOffsWon },
     { label: "FOA", value: stats.FaceOffs },
     { label: "SA", value: stats.ShotsAgainst },
@@ -1000,7 +1000,6 @@ export const GetBasketballPlayerStatsValues = (
         { label: "Blk", value: seasonStats.Blocks },
         { label: "TO", value: seasonStats.Turnovers },
         { label: "Fouls", value: seasonStats.Fouls },
-        { label: "FO", value: seasonStats.FoulOuts },
         { label: "FGM", value: seasonStats.FGM },
         { label: "FGA", value: seasonStats.FGA },
         { label: "FG%", value: (seasonStats.FGPercent * 100).toFixed(1) },
@@ -1013,6 +1012,7 @@ export const GetBasketballPlayerStatsValues = (
         { label: "FTM", value: seasonStats.FTM },
         { label: "FTA", value: seasonStats.FTA },
         { label: "FT%", value: (seasonStats.FTPercent * 100).toFixed(1) },
+        { label: "FO", value: seasonStats.FoulOuts },
       );
     }
   } else {

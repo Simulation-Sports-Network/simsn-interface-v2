@@ -6,10 +6,12 @@ import {
   SimCHL,
   SimCLAX,
   SimCollegeBaseball,
+  SimCVB,
   SimMLB,
   SimNBA,
   SimNFL,
   SimPHL,
+  SimPVB,
 } from "../../_constants/constants";
 import { Border } from "../../_design/Borders";
 import { Button, ButtonGrid } from "../../_design/Buttons";
@@ -33,6 +35,8 @@ import {
   ProfileCBLTeamCard,
   ProfileMLBTeamCard,
   ProfileCLAXTeamCard,
+  ProfileVBTeamCard,
+  ProfileVbTeam,
 } from "./ProfileTeamCard";
 import { CSSObjectWithLabel } from "react-select";
 import { useSimFBAStore } from "../../context/SimFBAContext";
@@ -51,6 +55,12 @@ import { BaseballOrganization } from "../../models/baseball/baseballModels";
 import { ClickableUserLabel } from "../Common/Labels";
 import { LacrosseService, LaxTeam } from "../../_services/lacrosseService";
 import { useSimLAXStore } from "../../context/SimLAXContext";
+import { useSimVBStore } from "../../context/SimVBContext";
+import {
+  isVolleyballConfigured,
+  VolleyballService,
+} from "../../_services/volleyballService";
+import { AccountSettingsModal } from "./AccountSettingsModal";
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
@@ -266,8 +276,11 @@ interface PublicProfileContentProps {
   selectedCBLTeam: BaseballOrganization | null | undefined;
   selectedMLBTeam: BaseballOrganization | null | undefined;
   selectedCLAXTeam: LaxTeam | null;
+  selectedVBTeams: ProfileVbTeam[];
   viewedTop5: CurrentUser[];
   viewedAchievements: Achievement[];
+  viewedAchievementsLoading: boolean;
+  viewedAchievementsError: string | null;
 }
 
 const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
@@ -284,8 +297,11 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
   selectedCBLTeam,
   selectedMLBTeam,
   selectedCLAXTeam,
+  selectedVBTeams,
   viewedTop5,
   viewedAchievements,
+  viewedAchievementsLoading,
+  viewedAchievementsError,
 }) => (
   <>
     {/* Header */}
@@ -302,7 +318,10 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
             )}
           </div>
           {viewedUser?.status && viewedUser.status.length > 0 && (
-            <Text variant="body-small" classes="text-(--text-secondary) italic mt-0.5">
+            <Text
+              variant="body-small"
+              classes="text-(--text-secondary) italic mt-0.5"
+            >
               {viewedUser.status}
             </Text>
           )}
@@ -338,7 +357,8 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
       selectedPHLTeam ||
       selectedCBLTeam ||
       selectedMLBTeam ||
-      selectedCLAXTeam) && (
+      selectedCLAXTeam ||
+      selectedVBTeams.length > 0) && (
       <Border classes="w-full p-4">
         <Text variant="h6" classes="mb-3">
           Teams
@@ -371,6 +391,9 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
           {selectedCLAXTeam && (
             <ProfileCLAXTeamCard IsUser={false} Team={selectedCLAXTeam} />
           )}
+          {selectedVBTeams.map((team) => (
+            <ProfileVBTeamCard key={team.TeamID} Team={team} />
+          ))}
         </div>
       </Border>
     )}
@@ -435,12 +458,26 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
           Achievements
         </Text>
         <div className="space-y-2">
-          {viewedAchievements.length === 0 && (
+          {viewedAchievementsLoading && (
             <Text variant="body-small" classes="text-(--text-muted)">
-              No achievements yet.
+              Loading achievements…
             </Text>
           )}
-          {viewedAchievements.length > 0 &&
+          {viewedAchievementsError && (
+            <Text variant="body-small" classes="text-red-400">
+              {viewedAchievementsError}
+            </Text>
+          )}
+          {!viewedAchievementsLoading &&
+            !viewedAchievementsError &&
+            viewedAchievements.length === 0 && (
+              <Text variant="body-small" classes="text-(--text-muted)">
+                No achievements yet.
+              </Text>
+            )}
+          {!viewedAchievementsLoading &&
+            !viewedAchievementsError &&
+            viewedAchievements.length > 0 &&
             viewedAchievements.map((a) => (
               <div
                 key={a.id}
@@ -458,9 +495,11 @@ const PublicProfileContent: React.FC<PublicProfileContentProps> = ({
                   <Text variant="xs" classes="text-(--text-muted) mt-0.5">
                     {a.description}
                   </Text>
-                  <Text variant="xs" classes="text-(--text-muted) mt-0.5">
-                    Season {a.seasonId}
-                  </Text>
+                  {a.seasonId > 0 && (
+                    <Text variant="xs" classes="text-(--text-muted) mt-0.5">
+                      Season {a.seasonId}
+                    </Text>
+                  )}
                 </div>
               </div>
             ))}
@@ -513,12 +552,29 @@ export const ProfilePage = () => {
   // ── All state (before any early return) ─────────────────────────
 
   const [viewedUser, setViewedUser] = useState<CurrentUser | null>(null);
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   const [viewedUserLoading, setViewedUserLoading] = useState(false);
   const [viewedCLAXTeam, setViewedCLAXTeam] = useState<LaxTeam | null>(null);
   const selectedCLAXTeam = isOwnProfile ? claxTeam : viewedCLAXTeam;
+  const { cvbTeam, pvbTeam, vbCoaches } = useSimVBStore();
+  // A user can coach a college program and a pro club at once, each with
+  // their job there (a pro club also has assistant jobs).
+  const [viewedVBTeams, setViewedVBTeams] = useState<ProfileVbTeam[]>([]);
+  const ownVBTeams = useMemo(() => {
+    const teams: ProfileVbTeam[] = [];
+    if (cvbTeam) teams.push({ ...cvbTeam, StaffRole: vbCoaches.college?.Role });
+    if (pvbTeam) teams.push({ ...pvbTeam, StaffRole: vbCoaches.pro?.Role });
+    return teams;
+  }, [cvbTeam, pvbTeam, vbCoaches]);
+  const selectedVBTeams = isOwnProfile ? ownVBTeams : viewedVBTeams;
   const [viewedAchievements, setViewedAchievements] = useState<Achievement[]>(
     [],
   );
+  const [viewedAchievementsLoading, setViewedAchievementsLoading] =
+    useState(false);
+  const [viewedAchievementsError, setViewedAchievementsError] = useState<
+    string | null
+  >(null);
 
   const [top5Draft, setTop5Draft] = useState<(string | null)[]>([
     null,
@@ -534,8 +590,17 @@ export const ProfilePage = () => {
   >([]);
   const [top5Saving, setTop5Saving] = useState(false);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [achievementsLoading, setAchievementsLoading] = useState(false);
+  const [achievementsError, setAchievementsError] = useState<string | null>(
+    null,
+  );
   const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
   const [titleSaving, setTitleSaving] = useState(false);
+  const [forumAchievementIds, setForumAchievementIds] = useState<string[]>([]);
+  const [forumAchievementsSaving, setForumAchievementsSaving] = useState(false);
+  const selectedForumAchievementCount = achievements.filter((achievement) =>
+    forumAchievementIds.includes(achievement.id),
+  ).length;
   const [statusDraft, setStatusDraft] = useState("");
   const [statusSaving, setStatusSaving] = useState(false);
 
@@ -646,6 +711,42 @@ export const ProfilePage = () => {
     };
   }, [viewedUser?.id, isOwnProfile]);
 
+  // Volleyball has no user ids: a coach is found by their username.
+  useEffect(() => {
+    const username = viewedUser?.username;
+    if (isOwnProfile || !username || !isVolleyballConfigured) {
+      setViewedVBTeams([]);
+      return;
+    }
+    let cancelled = false;
+    VolleyballService.getCoachesByUsername(username)
+      .then((found) =>
+        Promise.all(
+          found.Coaches.flatMap((coach) =>
+            coach.Team
+              ? [
+                  VolleyballService.getTeam(coach.Team.TeamID).then(
+                    (team): ProfileVbTeam => ({
+                      ...team,
+                      StaffRole: coach.Team?.Role,
+                    }),
+                  ),
+                ]
+              : [],
+          ),
+        ),
+      )
+      .then((teams) => {
+        if (!cancelled) setViewedVBTeams(teams);
+      })
+      .catch(() => {
+        if (!cancelled) setViewedVBTeams([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewedUser?.username, isOwnProfile]);
+
   useEffect(() => {
     if (!paramUsername) return;
     let cancelled = false;
@@ -678,11 +779,32 @@ export const ProfilePage = () => {
     const uid = viewedUser?.id;
     if (!uid || uid === currentUser?.id) {
       setViewedAchievements([]);
+      setViewedAchievementsLoading(false);
+      setViewedAchievementsError(null);
       return;
     }
-    getOrFetchAchievements(uid)
-      .then(setViewedAchievements)
-      .catch(console.error);
+    let cancelled = false;
+    setViewedAchievements([]);
+    setViewedAchievementsLoading(true);
+    setViewedAchievementsError(null);
+    getOrFetchAchievements(uid, true)
+      .then((loadedAchievements) => {
+        if (!cancelled) setViewedAchievements(loadedAchievements);
+      })
+      .catch((err) => {
+        console.error("ProfilePage: failed to load public achievements:", err);
+        if (!cancelled) {
+          setViewedAchievementsError(
+            "Achievements couldn't be loaded. Refresh the profile to retry.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setViewedAchievementsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [viewedUser?.id, currentUser?.id, getOrFetchAchievements]);
 
   useEffect(() => {
@@ -696,14 +818,40 @@ export const ProfilePage = () => {
       ids[4] ?? null,
     ]);
     setSelectedTitle(currentUser.selectedTitle ?? null);
+    setForumAchievementIds(currentUser.forumAchievementIds ?? []);
     setStatusDraft(currentUser.status ?? "");
   }, [currentUser?.id]);
 
   useEffect(() => {
-    if (!currentUser?.id) return;
-    getOrFetchAchievements(currentUser.id)
-      .then(setAchievements)
-      .catch(console.error);
+    if (!currentUser?.id) {
+      setAchievements([]);
+      setAchievementsLoading(false);
+      setAchievementsError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setAchievements([]);
+    setAchievementsLoading(true);
+    setAchievementsError(null);
+    getOrFetchAchievements(currentUser.id, true)
+      .then((loadedAchievements) => {
+        if (!cancelled) setAchievements(loadedAchievements);
+      })
+      .catch((err) => {
+        console.error("ProfilePage: failed to load own achievements:", err);
+        if (!cancelled) {
+          setAchievementsError(
+            "Achievements couldn't be loaded. Refresh the profile to retry.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAchievementsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser?.id, getOrFetchAchievements]);
 
   useEffect(() => {
@@ -863,6 +1011,37 @@ export const ProfilePage = () => {
     }
   };
 
+  const toggleForumAchievement = async (achievementId: string) => {
+    if (!currentUser || forumAchievementsSaving) return;
+
+    const earnedIds = new Set(
+      achievements.map((achievement) => achievement.id),
+    );
+    const selectedIds = forumAchievementIds.filter((id) => earnedIds.has(id));
+    const isSelected = selectedIds.includes(achievementId);
+    if (!isSelected && selectedIds.length >= 3) return;
+
+    const nextIds = isSelected
+      ? selectedIds.filter((id) => id !== achievementId)
+      : [...selectedIds, achievementId];
+
+    setForumAchievementsSaving(true);
+    try {
+      await updateUserByUsername(currentUser.username, {
+        forumAchievementIds: nextIds,
+      });
+      setCurrentUser({
+        ...currentUser,
+        forumAchievementIds: nextIds,
+      } as CurrentUser);
+      setForumAchievementIds(nextIds);
+    } catch (err) {
+      console.error("Failed to update forum achievement selection:", err);
+    } finally {
+      setForumAchievementsSaving(false);
+    }
+  };
+
   const saveStatus = async () => {
     if (!currentUser) return;
     setStatusSaving(true);
@@ -886,6 +1065,16 @@ export const ProfilePage = () => {
       isLoading={false}
       title={`${currentUser?.username}'s Profile`}
     >
+      {currentUser &&
+        isOwnProfile &&
+        !isShowingOtherUser &&
+        accountSettingsOpen && (
+          <AccountSettingsModal
+            uid={currentUser.id}
+            isOpen
+            onClose={() => setAccountSettingsOpen(false)}
+          />
+        )}
       <div className="grid grid-cols-12">
         <div className="col-span-12 sm:col-span-2">
           {/* Settings */}
@@ -899,7 +1088,7 @@ export const ProfilePage = () => {
                 <Text variant="body-small" classes="mb-2">
                   Default League
                 </Text>
-                <ButtonGrid classes="grid-cols-4 gap-1.5">
+                <ButtonGrid classes="grid-cols-2 gap-1.5">
                   {[
                     { label: SimCFB, val: SimCFB },
                     { label: SimNFL, val: SimNFL },
@@ -909,6 +1098,9 @@ export const ProfilePage = () => {
                     { label: SimPHL, val: SimPHL },
                     { label: "SimCBL", val: SimCollegeBaseball },
                     { label: SimMLB, val: SimMLB },
+                    { label: SimCLAX, val: SimCLAX },
+                    { label: SimCVB, val: SimCVB },
+                    { label: SimPVB, val: SimPVB },
                   ].map(({ label, val }) => (
                     <Button
                       key={val}
@@ -987,6 +1179,16 @@ export const ProfilePage = () => {
                     placeholder="Search a user…"
                   />
                 </div>
+                {currentUser && isOwnProfile && !isShowingOtherUser && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setAccountSettingsOpen(true)}
+                  >
+                    Account Settings
+                  </Button>
+                )}
               </div>
             </div>
           </Border>
@@ -1022,8 +1224,11 @@ export const ProfilePage = () => {
                   selectedCBLTeam={selectedCBLTeam}
                   selectedMLBTeam={selectedMLBTeam}
                   selectedCLAXTeam={selectedCLAXTeam}
+                  selectedVBTeams={selectedVBTeams}
                   viewedTop5={viewedTop5}
                   viewedAchievements={viewedAchievements}
+                  viewedAchievementsLoading={viewedAchievementsLoading}
+                  viewedAchievementsError={viewedAchievementsError}
                 />
               </>
             ) : (
@@ -1071,7 +1276,10 @@ export const ProfilePage = () => {
                           {statusSaving ? "…" : "Save"}
                         </Button>
                       </div>
-                      <Text variant="body-small" classes="text-(--text-muted) mt-0.5">
+                      <Text
+                        variant="body-small"
+                        classes="text-(--text-muted) mt-0.5"
+                      >
                         Member since {ownJoinDate}
                       </Text>
                       <div className="flex gap-6 mt-2">
@@ -1152,6 +1360,9 @@ export const ProfilePage = () => {
                         onQuit={() => void refreshClaxTeam()}
                       />
                     )}
+                    {selectedVBTeams.map((team) => (
+                      <ProfileVBTeamCard key={team.TeamID} Team={team} />
+                    ))}
                   </div>
                 </Border>
 
@@ -1280,13 +1491,35 @@ export const ProfilePage = () => {
                     <Text variant="h6" classes="mb-2">
                       Achievements
                     </Text>
+                    <Text variant="xs" classes="text-(--text-muted) mb-3">
+                      Select up to three to display beside your name in forum
+                      posts. {selectedForumAchievementCount}/3 selected
+                      {forumAchievementsSaving ? " (saving…)" : ""}
+                    </Text>
                     <div className="space-y-2">
-                      {achievements.length === 0 && (
-                        <Text>
-                          Keep participating and you will earn one soon :D
+                      {achievementsLoading && (
+                        <Text
+                          variant="body-small"
+                          classes="text-(--text-muted)"
+                        >
+                          Loading achievements…
                         </Text>
                       )}
-                      {achievements.length > 0 &&
+                      {achievementsError && (
+                        <Text variant="body-small" classes="text-red-400">
+                          {achievementsError}
+                        </Text>
+                      )}
+                      {!achievementsLoading &&
+                        !achievementsError &&
+                        achievements.length === 0 && (
+                          <Text>
+                            Keep participating and you will earn one soon :D
+                          </Text>
+                        )}
+                      {!achievementsLoading &&
+                        !achievementsError &&
+                        achievements.length > 0 &&
                         achievements.map((a) => (
                           <div
                             key={a.id}
@@ -1304,12 +1537,38 @@ export const ProfilePage = () => {
                                   {a.league}
                                 </span>
                               </div>
-                              <Text variant="xs" classes="text-(--text-muted) mt-0.5">
+                              <Text
+                                variant="xs"
+                                classes="text-(--text-muted) mt-0.5"
+                              >
                                 {a.description}
                               </Text>
-                              <Text variant="xs" classes="text-(--text-muted) mt-0.5">
-                                Season {a.seasonId}
-                              </Text>
+                              {a.seasonId > 0 && (
+                                <Text
+                                  variant="xs"
+                                  classes="text-(--text-muted) mt-0.5"
+                                >
+                                  Season {a.seasonId}
+                                </Text>
+                              )}
+                              <div className="mt-2 flex min-h-10 items-center gap-3">
+                                <ToggleSwitch
+                                  checked={forumAchievementIds.includes(a.id)}
+                                  disabled={
+                                    forumAchievementsSaving ||
+                                    (!forumAchievementIds.includes(a.id) &&
+                                      selectedForumAchievementCount >= 3)
+                                  }
+                                  onChange={() => toggleForumAchievement(a.id)}
+                                  aria-label={`Show ${a.title} on forums`}
+                                />
+                                <Text
+                                  variant="xs"
+                                  classes="text-(--text-secondary)"
+                                >
+                                  Show on forums
+                                </Text>
+                              </div>
                             </div>
                           </div>
                         ))}

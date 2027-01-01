@@ -1004,7 +1004,7 @@ export const getLandingBoxStats = (
         firstName: teamStats.TopSaves?.FirstName,
         lastName: teamStats.TopSaves?.LastName,
         position: teamStats.TopSaves?.Position,
-        topStat: teamStats.TopSaves?.SeasonStats?.Points,
+        topStat: teamStats.TopSaves?.SeasonStats?.Saves,
         bottomStat: ConvertTimeOnIce(
           teamStats.TopSaves?.SeasonStats?.TimeOnIce,
         ).toFixed(1),

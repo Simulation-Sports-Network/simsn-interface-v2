@@ -611,14 +611,6 @@ export const CHLRosterTable: FC<CHLRosterTableProps> = ({
                 value: "cut",
                 label: `Cut - ${item.FirstName} ${item.LastName}`,
               },
-              ...(item.IsRedshirting || item.IsRedshirt || redshirtCount!! > 6
-                ? []
-                : [
-                    {
-                      value: "redshirt",
-                      label: `Redshirt - ${item.FirstName} ${item.LastName}`,
-                    },
-                  ]),
               {
                 value: "injuredReserve",
                 label: `Send to Injured Reserve - ${item.FirstName} ${item.LastName}`,
@@ -640,7 +632,7 @@ export const CHLRosterTable: FC<CHLRosterTableProps> = ({
                 selectedOption?.value === "redshirt" &&
                 hck_Timestamp!.Week < 4
               ) {
-                openModal(Redshirt, item);
+                // openModal(Redshirt, item);
               }
               if (selectedOption?.value === "injuredReserve") {
                 openModal(InjuryReserve, item);
@@ -1672,7 +1664,6 @@ export const CFBRosterTable: FC<CFBRosterTableProps> = ({
                 value: "cut",
                 label: `Cut - ${item.FirstName} ${item.LastName}`,
               },
-
               {
                 value: "injuredReserve",
                 label: `Send to Injured Reserve - ${item.FirstName} ${item.LastName}`,
@@ -1998,7 +1989,7 @@ export const NFLRosterTable: FC<NFLRosterTableProps> = ({
               },
               {
                 value: "extension",
-                label: `Offer Extension - ${item.FirstName} ${item.LastName}`,
+                label: `${playerContract?.ContractLength === 1 ? `Offer Extension - ${item.FirstName} ${item.LastName}` : "Cannot offer extension"}`,
               },
               {
                 value: "franchise",
@@ -2034,7 +2025,8 @@ export const NFLRosterTable: FC<NFLRosterTableProps> = ({
                 openFranchiseTagModal(item);
               } else if (
                 selectedOption?.value === "extension" &&
-                item.Rejections < 3
+                item.Rejections < 3 &&
+                playerContract?.ContractLength === 1
               ) {
                 openExtensionModal(item);
               } else {
@@ -2312,14 +2304,6 @@ export const CBBRosterTable: FC<CBBRosterTableProps> = ({
                 value: "cut",
                 label: `Cut - ${item.FirstName} ${item.LastName}`,
               },
-              ...(item.IsRedshirting || item.IsRedshirt
-                ? []
-                : [
-                    {
-                      value: "redshirt",
-                      label: `Redshirt - ${item.FirstName} ${item.LastName}`,
-                    },
-                  ]),
               ...(item.TransferStatus === 0
                 ? []
                 : [
