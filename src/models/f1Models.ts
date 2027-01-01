@@ -441,6 +441,44 @@ export interface ScoutedDriverView {
   estimatedBand: string;
 }
 
+export interface FeederTeam {
+  ID: number;
+  Series: "F2" | "F3" | "F4";
+  Region: string;
+  Name: string;
+  Abbreviation: string;
+  Prestige: number;
+  CarRating: number;
+}
+
+export interface AcademyPlacement {
+  ID: number;
+  F1TeamID: number;
+  DriverID: number;
+  FeederSeries: "F2" | "F3" | "F4";
+  FeederTeamID: number;
+  PlacementFee: number;
+  Season: number;
+  IsActive: boolean;
+}
+
+export interface FeederStanding {
+  ID: number;
+  Season: number;
+  Series: "F2" | "F3" | "F4";
+  Region: string;
+  DriverID: number;
+  FeederTeamID: number;
+  Points: number;
+  Wins: number;
+  Podiums: number;
+  driverName?: string;
+  nationality?: string;
+  age?: number;
+  feederTeamName?: string;
+  feederTeamAbbr?: string;
+}
+
 export interface F1BootstrapPayload {
   timestamp: F1Timestamp;
   regulations: RegulationSet;
@@ -456,6 +494,8 @@ export interface F1BootstrapPayload {
   sponsors: SponsorAgreement[];
   preseasonTests: PreseasonTestRecord[];
   news: NewsLog[];
+  feederTeams?: FeederTeam[];
+  academyPlacements?: AcademyPlacement[];
 }
 
 export const formatLapTimeMs = (ms?: number | null): string => {

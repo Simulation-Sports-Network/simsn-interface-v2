@@ -6,6 +6,7 @@ export default {
   F1_CAR_DEV: "/f1/car-dev",
   F1_CALENDAR: "/f1/calendar",
   F1_WEEKEND: "/f1/weekend",
+  F1_TRACK: "/f1/track",
   F1_MARKET: "/f1/market",
   USER: "/user/:username",
   USERS: "/users",

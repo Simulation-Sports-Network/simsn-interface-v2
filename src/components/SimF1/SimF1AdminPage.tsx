@@ -107,11 +107,51 @@ export const SimF1AdminPage: React.FC<{ embedded?: boolean }> = ({
         )}
 
         {lastStream && (
-          <div className="mt-4 max-h-72 overflow-y-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-emerald-300">
-            <div className="mb-2 font-bold text-white">{lastStream.title}</div>
-            {lastStream.lines.map((l, idx) => (
-              <div key={idx}>{l}</div>
-            ))}
+          <div className="mt-4 rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-emerald-300">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-white">{lastStream.title}</div>
+              <div className="flex gap-2 font-sans">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigator.clipboard.writeText(
+                      `**${lastStream.title}**\n\`\`\`\n${lastStream.lines.join("\n")}\n\`\`\``,
+                    )
+                  }
+                  className="rounded bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                >
+                  Copy Stream
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await f1Service.publishDiscordStream(
+                        lastStream.raceWeekendId,
+                        lastStream.sessionType as
+                          | "Qualifying"
+                          | "GrandPrix"
+                          | "PreseasonTest",
+                        firebaseUid,
+                      );
+                      setStatus(
+                        `Published ${res.messagesSent} message(s) to Discord!`,
+                      );
+                    } catch (err: any) {
+                      setStatus(err.message);
+                    }
+                  }}
+                  className="rounded bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                >
+                  Publish to Discord
+                </button>
+              </div>
+            </div>
+            <div className="max-h-72 overflow-y-auto">
+              {lastStream.lines.map((l, idx) => (
+                <div key={idx}>{l}</div>
+              ))}
+            </div>
           </div>
         )}
       </div>

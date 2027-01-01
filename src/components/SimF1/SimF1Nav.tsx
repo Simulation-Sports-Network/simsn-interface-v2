@@ -9,6 +9,7 @@ const navItems = [
   { label: "Car & PU Dev", to: routes.F1_CAR_DEV },
   { label: "Calendar", to: routes.F1_CALENDAR },
   { label: "Race Weekend", to: routes.F1_WEEKEND },
+  { label: "The Track", to: routes.F1_TRACK },
   { label: "Market & Finances", to: routes.F1_MARKET },
 ];
 

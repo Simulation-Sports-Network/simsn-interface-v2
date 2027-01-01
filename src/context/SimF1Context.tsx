@@ -10,6 +10,7 @@ import React, {
 import { f1Service } from "../_services/f1Service";
 import {
   ATRAllocation,
+  AcademyPlacement,
   CarSpec,
   CommissionerSettings,
   DriverContract,
@@ -17,6 +18,7 @@ import {
   F1Driver,
   F1Team,
   F1Timestamp,
+  FeederTeam,
   NewsLog,
   PowerUnitDepartment,
   PreseasonTestRecord,
@@ -44,6 +46,8 @@ interface SimF1ContextProps {
   sponsors: SponsorAgreement[];
   preseasonTests: PreseasonTestRecord[];
   news: NewsLog[];
+  feederTeams: FeederTeam[];
+  academyPlacements: AcademyPlacement[];
   activeTeam: F1Team | null;
   setActiveTeamId: (id: number) => void;
   currentMember: TeamMember | null;
@@ -129,6 +133,8 @@ export const SimF1Provider = ({ children }: { children: ReactNode }) => {
         sponsors: data?.sponsors || [],
         preseasonTests: data?.preseasonTests || [],
         news: data?.news || [],
+        feederTeams: data?.feederTeams || [],
+        academyPlacements: data?.academyPlacements || [],
         activeTeam,
         setActiveTeamId: setSelectedTeamId,
         currentMember,

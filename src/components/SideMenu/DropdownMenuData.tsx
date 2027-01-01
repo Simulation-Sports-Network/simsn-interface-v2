@@ -745,6 +745,14 @@ export const useSideMenu = () => {
         toggle: () => toggleMenu(),
       },
       {
+        label: "The Track",
+        isRoute: true,
+        route: routes.F1_TRACK,
+        league: SimF1,
+        click: () => navigate(routes.F1_TRACK),
+        toggle: () => toggleMenu(),
+      },
+      {
         label: "Market & Finances",
         isRoute: true,
         route: routes.F1_MARKET,

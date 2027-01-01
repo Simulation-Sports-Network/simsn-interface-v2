@@ -192,7 +192,7 @@ export const SimF1CarDevPage: React.FC = () => {
     setFeedback("");
     setDevStatus("");
     try {
-      await f1Service.submitCarDev(
+      const proj = await f1Service.submitCarDev(
         {
           F1TeamID: activeTeam.ID,
           Season: f1Timestamp.Season,
@@ -210,7 +210,9 @@ export const SimF1CarDevPage: React.FC = () => {
       const isPre = f1Timestamp.Phase === "preseason";
       const msg = isPre
         ? `Applied ${focusArea} pre-season package ($${(dictatedCost / 1_000_000).toFixed(2)}M) immediately!`
-        : `Locked in ${focusArea} upgrade ($${(dictatedCost / 1_000_000).toFixed(2)}M) — arrives Week ${f1Timestamp.Week + 1}.`;
+        : targetCar === "NextSeason"
+          ? `Applied ${focusArea} Next-Season package ($${(dictatedCost / 1_000_000).toFixed(2)}M)!`
+          : `Locked in ${focusArea} upgrade ($${(dictatedCost / 1_000_000).toFixed(2)}M) — manufacturing complete for Round ${proj.DeliveryWeek}.`;
       setFeedback(msg);
       setDevStatus(msg);
       await refreshBootstrap();
@@ -613,7 +615,7 @@ export const SimF1CarDevPage: React.FC = () => {
                 }
                 className="mt-1 w-full rounded border border-slate-700 bg-slate-800 p-2 text-sm"
               >
-                <option value="Current">Current Season Car (1-wk lead)</option>
+                <option value="Current">Current Season Car (2–3 wk lead)</option>
                 <option value="NextSeason">Next Season Car</option>
               </select>
             </label>
@@ -753,23 +755,72 @@ export const SimF1CarDevPage: React.FC = () => {
             )}
           </div>
 
-          <h3 className="mt-5 mb-2 text-sm font-semibold text-slate-300">
-            ATR Wind Tunnel &amp; CFD Periods
-          </h3>
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-            {teamATR.map((a) => (
-              <div key={a.ID} className="rounded bg-slate-800/70 p-2">
-                <div className="font-semibold">Period {a.Period}</div>
-                <div className="text-slate-400">
-                  WT: {a.WindTunnelHoursUsed.toFixed(1)}/
-                  {a.WindTunnelHoursTotal.toFixed(1)}h
+          {(() => {
+            const activePeriod =
+              f1Timestamp?.Phase === "inseason"
+                ? Math.min(6, Math.floor(((f1Timestamp.Week || 1) - 1) / 4) + 1)
+                : 1;
+            const periodEndRound = activePeriod * 4;
+            const roundsLeft =
+              f1Timestamp?.Phase === "inseason"
+                ? Math.max(0, periodEndRound - (f1Timestamp.Week || 1) + 1)
+                : 4;
+            return (
+              <>
+                <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-300">
+                    ATR Wind Tunnel &amp; CFD Periods
+                  </h3>
+                  <span className="rounded bg-sky-950/70 px-2 py-0.5 text-[11px] text-sky-300">
+                    Active: Period {activePeriod} • Ends after Round{" "}
+                    {periodEndRound}
+                    {f1Timestamp?.Phase === "inseason"
+                      ? ` (${roundsLeft} round${roundsLeft === 1 ? "" : "s"} left)`
+                      : " (includes Pre-Season)"}
+                  </span>
                 </div>
-                <div className="text-slate-400">
-                  CFD: {a.CFDItemsUsed}/{a.CFDItemsTotal}
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                  {teamATR.map((a) => {
+                    const startR = (a.Period - 1) * 4 + 1;
+                    const endR = a.Period * 4;
+                    const isActive = a.Period === activePeriod;
+                    return (
+                      <div
+                        key={a.ID}
+                        className={`rounded border p-2 ${
+                          isActive
+                            ? "border-sky-500/70 bg-sky-950/30"
+                            : "border-slate-800 bg-slate-800/70"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span>Period {a.Period}</span>
+                          {isActive && (
+                            <span className="text-[10px] font-bold text-sky-300">
+                              ACTIVE
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {a.Period === 1
+                            ? `Pre-Season + R${startR}–R${endR}`
+                            : `Rounds ${startR}–${endR}`}{" "}
+                          (Ends after R{endR})
+                        </div>
+                        <div className="mt-1 text-slate-300">
+                          WT: {a.WindTunnelHoursUsed.toFixed(1)}/
+                          {a.WindTunnelHoursTotal.toFixed(1)}h
+                        </div>
+                        <div className="text-slate-300">
+                          CFD: {a.CFDItemsUsed}/{a.CFDItemsTotal}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </form>
 
         {/* Power Unit Tuning (300-point cap) & Component Pools */}

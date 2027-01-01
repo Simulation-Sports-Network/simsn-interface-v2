@@ -16,6 +16,7 @@ import simHockeyDoc from "../../_techdocs/SimHCK.md?raw";
 import simbbaDoc from "../../_techdocs/SimBBA.md?raw";
 import simFootballDoc from "../../_techdocs/SimSN_Football.md?raw";
 import simLaxDoc from "../../_techdocs/SimLAX_Guide.md?raw";
+import simF1Doc from "../../_techdocs/SimF1.md?raw";
 
 type Documentation = {
   [key: string]: MainContentItem[];
@@ -36,6 +37,7 @@ const leagueMarkdownDocs: Partial<Record<string, string>> = {
   SimCBB: simbbaDoc,
   SimNBA: simbbaDoc,
   SimCLAX: simLaxDoc,
+  SimF1: simF1Doc,
 };
 
 export const DocumentationMain = () => {
@@ -55,6 +57,7 @@ export const DocumentationMain = () => {
       { label: "SimCBL", value: "SimCollegeBaseball" },
       { label: "SimMLB", value: "SimMLB" },
       { label: "SimCLAX", value: "SimCLAX" },
+      { label: "SimF1", value: "SimF1" },
     ];
   }, []);
 

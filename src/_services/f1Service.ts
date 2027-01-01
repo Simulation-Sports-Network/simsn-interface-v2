@@ -2,6 +2,7 @@ import { getAuth } from "firebase/auth";
 import { f1Url } from "../_constants/urls";
 import {
   ATRAllocation,
+  AcademyPlacement,
   CapBreachCase,
   CarSpec,
   CashLedger,
@@ -13,6 +14,7 @@ import {
   F1BootstrapPayload,
   F1Driver,
   F1Timestamp,
+  FeederStanding,
   PUComponentPool,
   PowerUnitDepartment,
   PracticeTrimSubmission,
@@ -267,6 +269,57 @@ export const f1Service = {
   ) =>
     f1Fetch<DiscordStreamPayload>(
       `f1/weekend/${weekendId}/stream?session=${session}`,
+    ),
+
+  publishDiscordStream: (
+    weekendId: number,
+    session: "Qualifying" | "GrandPrix" | "PreseasonTest",
+    firebaseUid?: string,
+  ) =>
+    f1Fetch<{ status: string; messagesSent: number }>(
+      `f1/weekend/${weekendId}/discord-publish?session=${session}`,
+      { method: "POST" },
+      firebaseUid,
+    ),
+
+  getFeederStandings: (series?: string) =>
+    f1Fetch<FeederStanding[]>(
+      series
+        ? `f1/feeder/standings?series=${encodeURIComponent(series)}`
+        : "f1/feeder/standings",
+    ),
+
+  signAcademyDriver: (
+    payload: {
+      f1TeamId: number;
+      driverId: number;
+      feederSeries: "F2" | "F3" | "F4";
+      feederTeamId: number;
+      placementFee: number;
+      season: number;
+    },
+    firebaseUid?: string,
+  ) =>
+    f1Fetch<AcademyPlacement>(
+      "f1/academy/sign",
+      { method: "POST", body: JSON.stringify(payload) },
+      firebaseUid,
+    ),
+
+  loanAcademyDriver: (
+    payload: {
+      parentTeamId: number;
+      targetF1TeamId: number;
+      driverId: number;
+      annualSalary: number;
+      season: number;
+    },
+    firebaseUid?: string,
+  ) =>
+    f1Fetch<DriverContract>(
+      "f1/academy/loan",
+      { method: "POST", body: JSON.stringify(payload) },
+      firebaseUid,
     ),
 
   signDriver: (
