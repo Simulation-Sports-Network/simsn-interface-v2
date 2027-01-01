@@ -73,6 +73,15 @@ export interface TeamMember {
   IsActive: boolean;
 }
 
+export interface TeamJoinRequest {
+  ID: number;
+  F1TeamID: number;
+  FirebaseUID: string;
+  Username: string;
+  Role: TeamRole;
+  Status: "Pending" | "Approved" | "Rejected";
+}
+
 export interface F1Driver {
   ID: number;
   FirstName: string;

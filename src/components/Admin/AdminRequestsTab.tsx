@@ -1,15 +1,19 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   League,
   SimCBB,
   SimCFB,
   SimCHL,
   SimCollegeBaseball,
+  SimF1,
   SimMLB,
   SimNBA,
   SimNFL,
   SimPHL,
 } from "../../_constants/constants";
+import { f1Service } from "../../_services/f1Service";
+import { useSimF1Store } from "../../context/SimF1Context";
+import { TeamJoinRequest } from "../../models/f1Models";
 import { useTeamColors } from "../../_hooks/useTeamColors";
 import { getLogo } from "../../_utility/getLogo";
 import { useAdminPage } from "../../context/AdminPageContext";
@@ -68,6 +72,21 @@ export const AdminRequestsTab = () => {
   const { nbaTeamMap, cbbTeamMap } = bbStore;
   const baseballStore = useSimBaseballStore();
   const { organizations: baseballOrgs } = baseballStore;
+  const {
+    teams: f1Teams,
+    firebaseUid: f1Uid,
+    refreshBootstrap: refreshF1,
+  } = useSimF1Store();
+  const [f1Requests, setF1Requests] = useState<TeamJoinRequest[]>([]);
+
+  useEffect(() => {
+    if (selectedLeague === SimF1) {
+      f1Service
+        .getTeamRequests()
+        .then(setF1Requests)
+        .catch(() => setF1Requests([]));
+    }
+  }, [selectedLeague]);
   const baseballLoading = baseballStore.isLoading;
 
   const baseballOrgMap = useMemo(() => {
@@ -171,6 +190,54 @@ export const AdminRequestsTab = () => {
             oneItem={baseballMLBRequests.length === 1}
           />
         ))}
+
+      {selectedLeague === SimF1 &&
+        f1Requests.map((request) => {
+          const team = f1Teams.find((t) => t.ID === request.F1TeamID);
+          return (
+            <div
+              key={request.ID}
+              className="flex flex-col justify-between rounded-xl border border-slate-700 bg-slate-900 p-4 text-xs text-slate-100"
+            >
+              <div>
+                <div className="font-bold text-white">
+                  {request.Username || request.FirebaseUID}
+                </div>
+                <div className="mt-1 text-slate-300">
+                  Team: <strong>{team?.Name || `#${request.F1TeamID}`}</strong>{" "}
+                  • Role: <strong className="text-sky-300">{request.Role}</strong>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await f1Service.approveTeamRequest(request.ID, f1Uid);
+                    setF1Requests((prev) =>
+                      prev.filter((r) => r.ID !== request.ID),
+                    );
+                    await refreshF1();
+                  }}
+                  className="rounded bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-500"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await f1Service.rejectTeamRequest(request.ID, f1Uid);
+                    setF1Requests((prev) =>
+                      prev.filter((r) => r.ID !== request.ID),
+                    );
+                  }}
+                  className="rounded bg-red-600 px-3 py-1 font-semibold text-white hover:bg-red-500"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          );
+        })}
     </div>
   );
 };

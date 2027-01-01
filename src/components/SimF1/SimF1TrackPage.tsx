@@ -7,38 +7,10 @@ import {
   RaceResult,
 } from "../../models/f1Models";
 import { SimF1PageShell } from "./SimF1Nav";
-
-// Closed F1 circuit control points (x, y in 600x340 SVG viewBox)
-const TRACK_POINTS: Array<[number, number]> = [
-  [120, 270],
-  [260, 270],
-  [410, 270],
-  [510, 245],
-  [540, 185],
-  [495, 130],
-  [410, 140],
-  [355, 95],
-  [290, 65],
-  [210, 75],
-  [165, 125],
-  [115, 105],
-  [65, 145],
-  [65, 225],
-];
-
-const sampleCircuitPoint = (tNorm: number): { x: number; y: number } => {
-  const n = TRACK_POINTS.length;
-  const wrapped = ((tNorm % 1) + 1) % 1;
-  const scaled = wrapped * n;
-  const idx = Math.floor(scaled);
-  const frac = scaled - idx;
-  const p0 = TRACK_POINTS[idx % n];
-  const p1 = TRACK_POINTS[(idx + 1) % n];
-  return {
-    x: p0[0] + (p1[0] - p0[0]) * frac,
-    y: p0[1] + (p1[1] - p0[1]) * frac,
-  };
-};
+import {
+  getCircuitLayout,
+  sampleCircuitByArcLength,
+} from "./circuitLayouts";
 
 const compoundBadge = (compound: string) => {
   if (compound === "Soft")
@@ -170,13 +142,23 @@ export const SimF1TrackPage: React.FC = () => {
     return m;
   }, [drivers]);
 
+  const circuitLayout = useMemo(
+    () => getCircuitLayout(selectedWeekend?.CircuitName),
+    [selectedWeekend?.CircuitName],
+  );
+
   const trackPathD = useMemo(() => {
     return (
-      TRACK_POINTS.map(
-        ([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`,
-      ).join(" ") + " Z"
+      circuitLayout.points
+        .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`)
+        .join(" ") + " Z"
     );
-  }, []);
+  }, [circuitLayout]);
+
+  const startFinishPt = useMemo(
+    () => sampleCircuitByArcLength(circuitLayout.points, 0.03),
+    [circuitLayout],
+  );
 
   const handleCopyDiscordStream = async () => {
     if (!selectedWeekend) return;
@@ -360,15 +342,20 @@ export const SimF1TrackPage: React.FC = () => {
                 />
                 {/* Start/Finish Line */}
                 <line
-                  x1="190"
-                  y1="256"
-                  x2="190"
-                  y2="284"
+                  x1={startFinishPt.x}
+                  y1={startFinishPt.y - 14}
+                  x2={startFinishPt.x}
+                  y2={startFinishPt.y + 14}
                   stroke="#ffffff"
                   strokeWidth="3"
                   strokeDasharray="4 3"
                 />
-                <text x="172" y="302" fill="#94a3b8" fontSize="10">
+                <text
+                  x={startFinishPt.x - 18}
+                  y={startFinishPt.y + 28}
+                  fill="#94a3b8"
+                  fontSize="10"
+                >
                   START/FIN
                 </text>
 
@@ -380,7 +367,10 @@ export const SimF1TrackPage: React.FC = () => {
                   const gapFraction = (car.GapToLeaderMs % lapTimeMs) / lapTimeMs;
                   const leadProgress = (currentLap * 0.27) % 1;
                   const tPos = leadProgress - gapFraction;
-                  const pt = sampleCircuitPoint(tPos);
+                  const pt = sampleCircuitByArcLength(
+                    circuitLayout.points,
+                    tPos,
+                  );
                   const abbr = drv
                     ? drv.LastName.slice(0, 3).toUpperCase()
                     : `#${car.Position}`;

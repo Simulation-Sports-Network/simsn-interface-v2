@@ -29,6 +29,7 @@ const RESERVED_USERNAME_WORDS = [
   "simphl",
   "simcbl",
   "simmlb",
+  "simf1",
   "s1msn",
   "s1mcfb",
   "s1mnfl",

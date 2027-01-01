@@ -19,6 +19,7 @@ import {
   SimCollegeBaseball,
   SimCVB,
   SimPVB,
+  SimF1,
 } from "../../_constants/constants";
 import { SelectedTeamCard } from "./SelectedTeamCards";
 import { Text } from "../../_design/Typography";
@@ -27,6 +28,9 @@ import { useAuthStore } from "../../context/AuthContext";
 import { useSimBBAStore } from "../../context/SimBBAContext";
 import { useSimHCKStore } from "../../context/SimHockeyContext";
 import { useSimBaseballStore } from "../../context/SimBaseballContext";
+import { useSimF1Store } from "../../context/SimF1Context";
+import { f1Service } from "../../_services/f1Service";
+import { TeamJoinRequest, TeamRole } from "../../models/f1Models";
 import { useLeagueStore } from "../../context/LeagueContext";
 import { getPrimaryBaseballTeam } from "../../_utility/baseballHelpers";
 import { ForumService } from "../../_services/forumService";
@@ -104,6 +108,31 @@ export const AvailableTeams = () => {
     phlConferenceOptions,
   } = useSimHCKStore();
   const { organizations: mlbOrganizations } = useSimBaseballStore();
+  const {
+    teams: f1Teams,
+    members: f1Members,
+    drivers: f1Drivers,
+    isLoading: f1Loading,
+    error: f1Error,
+    firebaseUid: f1Uid,
+    refreshBootstrap: refreshF1,
+  } = useSimF1Store();
+  const [f1Requests, setF1Requests] = useState<TeamJoinRequest[]>([]);
+  const [selectedF1TeamId, setSelectedF1TeamId] = useState<number>(0);
+  const [selectedF1Role, setSelectedF1Role] =
+    useState<TeamRole>("TeamPrincipal");
+
+  useEffect(() => {
+    if (selectedLeague === SimF1) {
+      if (f1Teams.length === 0 && !f1Loading) {
+        refreshF1();
+      }
+      f1Service
+        .getTeamRequests()
+        .then(setF1Requests)
+        .catch(() => setF1Requests([]));
+    }
+  }, [selectedLeague, f1Teams.length, f1Loading, refreshF1]);
   const {
     claxTeams: laxTeams,
     claxTeamsError: claxLoadError,
@@ -697,6 +726,13 @@ export const AvailableTeams = () => {
                   </PillButton>
                   <PillButton
                     variant="primaryOutline"
+                    isSelected={selectedLeague === SimF1}
+                    onClick={() => selectSport(SimF1)}
+                  >
+                    <Text variant="small">SimF1</Text>
+                  </PillButton>
+                  <PillButton
+                    variant="primaryOutline"
                     disabled
                     title="SimPLAX is coming soon"
                     classes="cursor-not-allowed opacity-50"
@@ -726,6 +762,207 @@ export const AvailableTeams = () => {
             </div>
           </div>
         </div>
+        {selectedLeague === SimF1 ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid max-h-[70vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+              {f1Teams.map((t) => {
+                const staff = f1Members.filter(
+                  (m) => m.F1TeamID === t.ID && m.IsActive,
+                );
+                const tp = staff.find((m) => m.Role === "TeamPrincipal");
+                const isSel = selectedF1TeamId === t.ID;
+                return (
+                  <button
+                    key={t.ID}
+                    type="button"
+                    onClick={() => {
+                      setSelectedF1TeamId(t.ID);
+                      setSelectedF1Role(tp ? "ChiefDesigner" : "TeamPrincipal");
+                    }}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      isSel
+                        ? "border-red-500 bg-slate-800"
+                        : "border-slate-700 bg-slate-900/80 hover:border-slate-500"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full"
+                          style={{ backgroundColor: t.ColorPrimary }}
+                        />
+                        <span className="font-bold text-white">
+                          {t.ShortName}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        P{t.PrevSeasonRank} • Rep {t.Reputation}
+                      </span>
+                    </div>
+                    <div className="mt-2 text-xs text-slate-300">
+                      TP: {tp ? tp.Username || "Occupied" : "Open"} • Staff:{" "}
+                      {staff.length}/3
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-xl border border-slate-700 bg-slate-900/90 p-5 text-slate-100">
+              {(() => {
+                const team =
+                  f1Teams.find((t) => t.ID === selectedF1TeamId) || f1Teams[0];
+                if (!team) {
+                  return (
+                    <div className="space-y-3 text-sm text-slate-400">
+                      <p>
+                        {f1Loading
+                          ? "Loading Formula 1 teams..."
+                          : f1Error ||
+                            "No F1 teams loaded. Ensure ProjectScuderia backend is running."}
+                      </p>
+                      {!f1Loading && (
+                        <button
+                          type="button"
+                          onClick={() => refreshF1()}
+                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
+                        >
+                          Retry Loading F1 Teams
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+                const staff = f1Members.filter(
+                  (m) => m.F1TeamID === team.ID && m.IsActive,
+                );
+                const teamDrivers = f1Drivers.filter(
+                  (d) => d.CurrentTeamID === team.ID && !d.IsReserve,
+                );
+                const uid = f1Uid || currentUser?.id || "";
+                const myPending = f1Requests.find(
+                  (r) => r.FirebaseUID === uid && r.Status === "Pending",
+                );
+                const tpExists = staff.some((m) => m.Role === "TeamPrincipal");
+                const roleTaken = staff.some((m) => m.Role === selectedF1Role);
+                const disabledReason = myPending
+                  ? "Request Pending"
+                  : roleTaken
+                    ? "Role Already Filled"
+                    : selectedF1Role !== "TeamPrincipal" && !tpExists
+                      ? "Team Principal Required First"
+                      : "";
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="h-5 w-5 rounded-full"
+                        style={{ backgroundColor: team.ColorPrimary }}
+                      />
+                      <div>
+                        <h3 className="text-lg font-bold text-white">
+                          {team.Name} ({team.Abbreviation})
+                        </h3>
+                        <p className="text-xs text-slate-400">
+                          Prev Rank: P{team.PrevSeasonRank} • Reputation:{" "}
+                          {team.Reputation}/100
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-slate-800/70 p-3 text-xs">
+                      <div className="mb-1 font-semibold text-slate-300">
+                        Main Drivers
+                      </div>
+                      {teamDrivers.map((d) => (
+                        <div key={d.ID} className="text-slate-200">
+                          {d.FirstName} {d.LastName} (Pace {d.Pace})
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-lg bg-slate-800/70 p-3 text-xs">
+                      <div className="mb-1 font-semibold text-slate-300">
+                        Staff Roles
+                      </div>
+                      {(
+                        [
+                          "TeamPrincipal",
+                          "ChiefDesigner",
+                          "RaceEngineer",
+                        ] as TeamRole[]
+                      ).map((r) => {
+                        const holder = staff.find((m) => m.Role === r);
+                        return (
+                          <div key={r} className="flex justify-between py-0.5">
+                            <span>{r}</span>
+                            <span
+                              className={
+                                holder ? "text-emerald-400" : "text-amber-300"
+                              }
+                            >
+                              {holder ? holder.Username || "Assigned" : "Open"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <label className="block font-semibold text-slate-300">
+                        Select Role to Request
+                        <select
+                          value={selectedF1Role}
+                          onChange={(e) =>
+                            setSelectedF1Role(e.target.value as TeamRole)
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 p-2 text-white"
+                        >
+                          <option value="TeamPrincipal">Team Principal</option>
+                          <option value="ChiefDesigner">Chief Designer</option>
+                          <option value="RaceEngineer">Race Engineer</option>
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={Boolean(disabledReason) || !uid}
+                        onClick={async () => {
+                          try {
+                            await f1Service.submitTeamRequest(
+                              {
+                                f1TeamId: team.ID,
+                                firebaseUid: uid,
+                                username: currentUser?.username || "SimUser",
+                                role: selectedF1Role,
+                              },
+                              uid,
+                            );
+                            enqueueSnackbar(
+                              `Submitted ${selectedF1Role} request for ${team.ShortName}!`,
+                              { variant: "success" },
+                            );
+                            const nextReqs = await f1Service.getTeamRequests();
+                            setF1Requests(nextReqs);
+                            await refreshF1();
+                          } catch (err: any) {
+                            enqueueSnackbar(
+                              err?.message || "Failed to submit request",
+                              { variant: "error" },
+                            );
+                          }
+                        }}
+                        className="w-full rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-500 disabled:opacity-40"
+                      >
+                        {disabledReason || `Request ${selectedF1Role}`}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        ) : (
         <div className="min-[320px]:flex min-[320px]:flex-col-reverse min-[1025px]:grid min-[1025px]:grid-cols-2 gap-x-8">
           <div className="grid min-[800px]:grid-cols-4 px-2 min-[300px]:grid-cols-3 overflow-y-auto gap-1 md:gap-0 justify-center min-[320px]:max-h-[50vh] min-[420px]:max-h-[55vh] min-[820px]:max-h-80 max-[1024px]:w-full min-[1025px]:max-h-[75vh] min-[1025px]:w-[50vw]">
             {selectedLeague === SimCFB &&
@@ -923,6 +1160,7 @@ export const AvailableTeams = () => {
             />
           </div>
         </div>
+        )}
       </div>
     </PageContainer>
   );

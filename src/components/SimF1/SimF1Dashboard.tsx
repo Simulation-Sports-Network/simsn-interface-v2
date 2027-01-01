@@ -1,12 +1,15 @@
-import React, { useMemo, useState } from "react";
-import { f1Service } from "../../_services/f1Service";
-import { useAuthStore } from "../../context/AuthContext";
+import React, { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import routes from "../../_constants/routes";
+import { SimF1 } from "../../_constants/constants";
+import { useLeagueStore } from "../../context/LeagueContext";
 import { useSimF1Store } from "../../context/SimF1Context";
-import { TeamRole, formatLapTimeMs } from "../../models/f1Models";
+import { formatLapTimeMs } from "../../models/f1Models";
 import { SimF1PageShell } from "./SimF1Nav";
 
 export const SimF1Dashboard: React.FC = () => {
-  const { currentUser } = useAuthStore();
+  const navigate = useNavigate();
+  const { setSelectedLeague } = useLeagueStore();
   const {
     teams,
     drivers,
@@ -14,13 +17,8 @@ export const SimF1Dashboard: React.FC = () => {
     members,
     preseasonTests,
     news,
-    firebaseUid,
-    refreshBootstrap,
     isLoading,
   } = useSimF1Store();
-
-  const [roleToClaim, setRoleToClaim] = useState<TeamRole>("TeamPrincipal");
-  const [statusMsg, setStatusMsg] = useState<string>("");
 
   const sortedConstructors = useMemo(
     () =>
@@ -48,26 +46,6 @@ export const SimF1Dashboard: React.FC = () => {
     () => members.filter((m) => m.F1TeamID === activeTeam?.ID && m.IsActive),
     [members, activeTeam],
   );
-
-  const handleClaimRole = async () => {
-    if (!activeTeam) return;
-    setStatusMsg("");
-    try {
-      await f1Service.assignTeamMember(
-        {
-          f1TeamId: activeTeam.ID,
-          firebaseUid: firebaseUid || "local-dev-user",
-          username: currentUser?.username || "TeamUser",
-          role: roleToClaim,
-        },
-        firebaseUid,
-      );
-      setStatusMsg(`Assigned as ${roleToClaim} for ${activeTeam.ShortName}`);
-      await refreshBootstrap();
-    } catch (err: any) {
-      setStatusMsg(err.message);
-    }
-  };
 
   return (
     <SimF1PageShell>
@@ -142,7 +120,7 @@ export const SimF1Dashboard: React.FC = () => {
               <div className="mb-3 space-y-1 text-xs text-slate-300">
                 {teamMembers.length === 0 ? (
                   <p className="text-slate-400">
-                    No users assigned yet. Claim Team Principal first.
+                    No users assigned yet. Apply via Available Teams.
                   </p>
                 ) : (
                   teamMembers.map((m) => (
@@ -158,28 +136,16 @@ export const SimF1Dashboard: React.FC = () => {
                   ))
                 )}
               </div>
-              <div className="flex gap-2">
-                <select
-                  aria-label="Role to claim"
-                  value={roleToClaim}
-                  onChange={(e) => setRoleToClaim(e.target.value as TeamRole)}
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs"
-                >
-                  <option value="TeamPrincipal">Team Principal</option>
-                  <option value="ChiefDesigner">Chief Designer</option>
-                  <option value="RaceEngineer">Race Engineer</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={handleClaimRole}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
-                >
-                  Claim Role
-                </button>
-              </div>
-              {statusMsg && (
-                <p className="mt-2 text-xs text-amber-300">{statusMsg}</p>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLeague(SimF1);
+                  navigate(routes.AVAILABLE_TEAMS);
+                }}
+                className="w-full rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
+              >
+                Apply for Open Team Seat
+              </button>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">

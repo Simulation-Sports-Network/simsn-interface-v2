@@ -28,6 +28,7 @@ import {
   SeasonStandingHistory,
   SponsorAgreement,
   SponsorOffer,
+  TeamJoinRequest,
   TeamMember,
   TeamRole,
 } from "../models/f1Models";
@@ -101,6 +102,37 @@ export const f1Service = {
     f1Fetch<TeamMember>(
       "f1/team/member",
       { method: "POST", body: JSON.stringify(payload) },
+      firebaseUid,
+    ),
+
+  getTeamRequests: () => f1Fetch<TeamJoinRequest[]>("f1/requests"),
+
+  submitTeamRequest: (
+    payload: {
+      f1TeamId: number;
+      firebaseUid: string;
+      username: string;
+      role: TeamRole;
+    },
+    firebaseUid?: string,
+  ) =>
+    f1Fetch<TeamJoinRequest>(
+      "f1/requests",
+      { method: "POST", body: JSON.stringify(payload) },
+      firebaseUid,
+    ),
+
+  approveTeamRequest: (requestId: number, firebaseUid?: string) =>
+    f1Fetch<{ request: TeamJoinRequest; member: TeamMember }>(
+      `f1/requests/${requestId}/approve`,
+      { method: "POST" },
+      firebaseUid,
+    ),
+
+  rejectTeamRequest: (requestId: number, firebaseUid?: string) =>
+    f1Fetch<{ status: string }>(
+      `f1/requests/${requestId}/reject`,
+      { method: "POST" },
       firebaseUid,
     ),
 
